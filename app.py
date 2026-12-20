@@ -180,7 +180,7 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Inter:wght@300;400;500;600;700&display=swap');
+      @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Inter:wght@300;400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap');
 
       :root {
           --bg: #FAF7F2;
@@ -222,66 +222,107 @@ st.markdown(
           letter-spacing: 0.01em;
       }
 
-      /* ---------- Header + Toolbar (force visible) ---------- */
+      /* ---------- Header + Toolbar (fully visible, dark ink icons) ---------- */
       header[data-testid="stHeader"] {
           background: var(--bg) !important;
           border-bottom: 1px solid transparent;
+          color: var(--ink) !important;
       }
 
-      [data-testid="stToolbar"] {
-          visibility: visible !important;
+      [data-testid="stToolbar"],
+      [data-testid="stToolbarActions"],
+      [data-testid="stDecoration"] {
+          background: transparent !important;
+          color: var(--ink) !important;
           opacity: 1 !important;
+          visibility: visible !important;
+      }
+      [data-testid="stToolbar"] {
           right: 0.75rem !important;
           top: 0.5rem !important;
           display: flex !important;
-          background: transparent !important;
       }
 
-      /* Toolbar buttons (Share, Edit, Deploy, etc.) */
+      /* All header / toolbar buttons */
+      header[data-testid="stHeader"] button,
+      header[data-testid="stHeader"] [role="button"],
       [data-testid="stToolbar"] button,
       [data-testid="stToolbar"] [role="button"],
+      [data-testid="stToolbarActions"] button,
       [data-testid="baseButton-header"],
       [data-testid="baseButton-headerNoPadding"],
       [data-testid="stAppDeployButton"],
-      [data-testid="manage-app-button"] {
+      [data-testid="manage-app-button"],
+      [data-testid="stMainMenu"] {
           visibility: visible !important;
           opacity: 1 !important;
           color: var(--ink) !important;
+          -webkit-text-fill-color: var(--ink) !important;
           background: transparent !important;
           border: 1px solid transparent !important;
           border-radius: 6px !important;
           transition: background 0.18s ease, border-color 0.18s ease;
       }
 
+      header[data-testid="stHeader"] button:hover,
       [data-testid="stToolbar"] button:hover,
+      [data-testid="stToolbarActions"] button:hover,
       [data-testid="baseButton-header"]:hover,
       [data-testid="baseButton-headerNoPadding"]:hover,
       [data-testid="stAppDeployButton"]:hover,
-      [data-testid="manage-app-button"]:hover {
+      [data-testid="manage-app-button"]:hover,
+      [data-testid="stMainMenu"]:hover {
           background: var(--bg-soft) !important;
           border-color: var(--border) !important;
           color: var(--ink) !important;
       }
 
-      /* Icons inside toolbar buttons — override default light icons */
+      /* SVG icons inside header — override inline opacity / light fills */
+      header[data-testid="stHeader"] svg,
+      header[data-testid="stHeader"] svg *,
       [data-testid="stToolbar"] svg,
-      [data-testid="stToolbar"] svg path,
-      [data-testid="stToolbar"] [data-testid="stIconMaterial"],
+      [data-testid="stToolbar"] svg *,
+      [data-testid="stToolbarActions"] svg,
+      [data-testid="stToolbarActions"] svg *,
       [data-testid="stAppDeployButton"] svg,
-      [data-testid="stAppDeployButton"] svg path {
+      [data-testid="stAppDeployButton"] svg *,
+      [data-testid="stMainMenu"] svg,
+      [data-testid="stMainMenu"] svg * {
           color: var(--ink) !important;
           fill: var(--ink) !important;
           stroke: var(--ink) !important;
-          visibility: visible !important;
+          fill-opacity: 1 !important;
+          stroke-opacity: 1 !important;
           opacity: 1 !important;
+          visibility: visible !important;
       }
 
-      /* Toolbar button labels ("Share", "Edit", "Deploy") */
-      [data-testid="stToolbar"] p,
-      [data-testid="stToolbar"] span,
-      [data-testid="stAppDeployButton"] p,
-      [data-testid="stAppDeployButton"] span {
+      /* Material Symbols icons — MUST keep icon font, never Inter */
+      [data-testid="stIconMaterial"],
+      span[data-testid="stIconMaterial"],
+      .material-symbols-rounded,
+      [data-testid="stToolbar"] .material-symbols-rounded,
+      [data-testid="stHeader"] .material-symbols-rounded,
+      [data-testid="stMainMenu"] .material-symbols-rounded {
+          font-family: 'Material Symbols Rounded', 'Material Icons', sans-serif !important;
           color: var(--ink) !important;
+          -webkit-text-fill-color: var(--ink) !important;
+          fill: var(--ink) !important;
+          opacity: 1 !important;
+          visibility: visible !important;
+          font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24 !important;
+          -webkit-font-feature-settings: 'liga' !important;
+          font-feature-settings: 'liga' !important;
+      }
+
+      /* Toolbar text labels only (not spans that hold icons) */
+      [data-testid="stToolbar"] p,
+      [data-testid="stAppDeployButton"] p,
+      [data-testid="baseButton-header"] p,
+      [data-testid="baseButton-headerNoPadding"] p,
+      [data-testid="stMainMenu"] p {
+          color: var(--ink) !important;
+          -webkit-text-fill-color: var(--ink) !important;
           visibility: visible !important;
           opacity: 1 !important;
           font-family: 'Inter', sans-serif !important;
@@ -289,22 +330,25 @@ st.markdown(
           font-weight: 500 !important;
       }
 
-      /* Status / running-progress widget */
-      [data-testid="stStatusWidget"] {
+      /* Running status / progress widget */
+      [data-testid="stStatusWidget"],
+      [data-testid="stStatusWidget"] *,
+      [data-testid="stStatusWidget"] svg,
+      [data-testid="stStatusWidget"] svg * {
           visibility: visible !important;
           opacity: 1 !important;
-          color: var(--ink) !important;
-          background: transparent !important;
-      }
-      [data-testid="stStatusWidget"] * {
           color: var(--ink) !important;
           fill: var(--ink) !important;
-          visibility: visible !important;
-          opacity: 1 !important;
+          stroke: var(--ink) !important;
       }
 
-      /* Keep the hamburger hidden */
-      #MainMenu { visibility: hidden; }
+      /* Main menu (three dots) visible and dark */
+      #MainMenu,
+      [data-testid="stMainMenu"] {
+          visibility: visible !important;
+          opacity: 1 !important;
+          color: var(--ink) !important;
+      }
 
       /* ---------- HERO ---------- */
       .hero {
