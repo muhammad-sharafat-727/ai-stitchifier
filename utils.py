@@ -20,7 +20,7 @@ from PIL import Image
 # Model / Space configuration (change here if names change upstream)
 # ---------------------------------------------------------------------------
 GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image"   # multimodal image editing
-GEMINI_TEXT_MODEL = "gemini-2.5-flash"          # stylist recommendations
+GEMINI_TEXT_MODEL = "gemini-3.5-flash-lite"     # stylist recommendations
 HF_SPACE = "black-forest-labs/FLUX.1-Kontext-Dev"  # free image-editing Space
 
 TRANSFORM_PROMPT = (
