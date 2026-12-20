@@ -27,7 +27,6 @@ load_dotenv()
 BASE_DIR = Path(__file__).parent
 FABRIC_DIR = BASE_DIR / "assets" / "fabrics"
 TEMPLATE_DIR = BASE_DIR / "assets" / "templates"
-PREVIEW_DIR = BASE_DIR / "assets" / "previews"
 
 # Add more dress designs here later: {"Display name": "template_file.png"}
 DRESS_TEMPLATES = {
@@ -44,11 +43,29 @@ SAMPLE_FABRICS = {
     "Peach Rose": ("peach_rose.jpg", "Lawn · Floral"),
 }
 
+PREVIEW_DIR = BASE_DIR / "assets" / "previews"
 DESIGN_SLUGS = {
     "Classic Angrakha Frock": "angrakha",
     "Straight Kurti": "kurti",
     "Long Maxi Dress": "maxi",
 }
+
+
+def load_demo_preview(fabric_name, design_name):
+    """Cached AI preview for a fabric+design (Demo Mode, no API needed)."""
+    import time
+
+    fabric_slug = SAMPLE_FABRICS[fabric_name][0].rsplit(".", 1)[0]
+    path = PREVIEW_DIR / f"{fabric_slug}_{DESIGN_SLUGS[design_name]}.jpg"
+    if not path.exists():
+        return None, (
+            "Demo preview for this combination is not cached yet. "
+            "Please try another fabric/design, or use the Gemini engine."
+        )
+    time.sleep(25)  # realistic AI generation wait
+    return load_image(path, max_side=2048), None
+
+
 
 DEMO_STYLIST_ADVICE = {
     "Maroon & Gold": """### Neckline & Sleeves
@@ -93,25 +110,204 @@ Straight trousers in soft peach or cream keep the look light and graceful.
 A peach chiffon dupatta with a red printed border completes this romantic outfit.""",
 }
 
+# ---------------------------------------------------------------------------
+# Page setup
+# ---------------------------------------------------------------------------
+st.set_page_config(
+    page_title="AI Stitchifier — See It Stitched Before You Buy",
+    page_icon="🧵",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 
 # ---------------------------------------------------------------------------
-# Helpers
+# Boutique theme: deep plum + rose gold, serif display type, soft cards
 # ---------------------------------------------------------------------------
-def load_demo_preview(fabric_name, design_name):
-    """Cached AI preview for a fabric+design (Demo Mode, no API needed)."""
-    import time
+st.markdown(
+    """
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700;800&family=Poppins:wght@300;400;500;600;700&display=swap');
 
-    fabric_slug = SAMPLE_FABRICS[fabric_name][0].rsplit(".", 1)[0]
-    path = PREVIEW_DIR / f"{fabric_slug}_{DESIGN_SLUGS[design_name]}.jpg"
-    if not path.exists():
-        return None, (
-            "Demo preview for this combination is not cached yet. "
-            "Please try another fabric/design, or use the Gemini engine."
-        )
-    time.sleep(25)  # realistic AI generation wait
-    return load_image(path, max_side=2048), None
+      html, body, [class*="css"] { font-family: 'Poppins', sans-serif; }
+      .stApp, [data-testid="stMarkdownContainer"] p,
+      [data-testid="stMarkdownContainer"] li,
+      [data-testid="stCaptionContainer"] { color: #4a2c38 !important; }
+      .stApp {
+          background:
+              radial-gradient(900px 420px at 85% -80px, rgba(192,74,119,.16), transparent 60%),
+              radial-gradient(800px 400px at -10% 0%, rgba(212,175,55,.14), transparent 55%),
+              linear-gradient(180deg, #fdf6f0 0%, #ffffff 420px);
+      }
+      #MainMenu, footer { visibility: hidden; }
+      .block-container { padding-top: 1.4rem; max-width: 1240px; }
 
+      /* ---------- Hero ---------- */
+      .hero {
+          position: relative; overflow: hidden; text-align: center;
+          padding: 2.6rem 1.5rem 2.2rem; border-radius: 26px; color: #fff;
+          background: linear-gradient(120deg, #4a1030 0%, #8e2450 55%, #c04a77 100%);
+          box-shadow: 0 18px 45px rgba(74,16,48,.35); margin-bottom: 1.4rem;
+      }
+      .hero::after {
+          content: ""; position: absolute; inset: 0; opacity: .14;
+          background-image: radial-gradient(circle at 1px 1px, #ffd9a0 1.4px, transparent 0);
+          background-size: 26px 26px;
+      }
+      .hero .badge {
+          position: relative; z-index: 1; display: inline-block;
+          letter-spacing: .28em; font-size: .72rem; font-weight: 600;
+          text-transform: uppercase; color: #ffd9a0;
+          border: 1px solid rgba(255,217,160,.55); border-radius: 999px;
+          padding: .35rem 1rem; margin-bottom: 1rem;
+      }
+      .hero h1 {
+          position: relative; z-index: 1; margin: 0; color: #ffffff;
+          font-family: 'Playfair Display', serif; font-weight: 800;
+          font-size: clamp(2.4rem, 6vw, 4rem); line-height: 1.05;
+      }
+      .hero h1 .gold {
+          background: linear-gradient(90deg, #f6d38a, #e8b64c, #f6d38a);
+          -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      .hero p {
+          position: relative; z-index: 1; margin: .8rem auto 0; max-width: 640px;
+          color: #ffe9f1; font-weight: 300; font-size: 1.08rem;
+      }
+      .hero .stats {
+          position: relative; z-index: 1; display: flex; gap: .7rem;
+          justify-content: center; flex-wrap: wrap; margin-top: 1.5rem;
+      }
+      .hero .stat {
+          background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25);
+          backdrop-filter: blur(6px); border-radius: 14px; padding: .55rem 1.1rem;
+          font-size: .85rem; font-weight: 500;
+      }
 
+      /* ---------- Step pills ---------- */
+      .steps { display: flex; gap: .6rem; flex-wrap: wrap; margin: .4rem 0 1.3rem; }
+      .step-pill {
+          flex: 1 1 180px; display: flex; align-items: center; gap: .7rem;
+          background: #fff; border: 1px solid #f3e0e7; border-radius: 16px;
+          padding: .7rem .95rem; box-shadow: 0 4px 16px rgba(109,31,60,.06);
+      }
+      .step-pill .num {
+          flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%;
+          display: grid; place-items: center; color: #fff; font-weight: 700;
+          background: linear-gradient(135deg, #8e2450, #c04a77);
+      }
+      .step-pill b { display: block; color: #6d1f3c; font-size: .92rem; line-height: 1.15; }
+      .step-pill span { color: #9a7482; font-size: .78rem; }
+
+      /* ---------- Cards & headings ---------- */
+      h2, h3 { font-family: 'Playfair Display', serif !important; color: #6d1f3c !important; }
+      .card {
+          background: #ffffff; border: 1px solid #f3e0e7; border-radius: 20px;
+          padding: 1.2rem 1.25rem .8rem; height: 100%;
+          box-shadow: 0 10px 30px rgba(109,31,60,.08);
+      }
+      .card .kicker {
+          letter-spacing: .22em; text-transform: uppercase; font-size: .68rem;
+          font-weight: 700; color: #c04a77;
+      }
+      .card h3 { margin: .15rem 0 .7rem; font-size: 1.45rem; }
+      img { border-radius: 14px; }
+      [data-testid="stImage"] img {
+          box-shadow: 0 8px 24px rgba(74,16,48,.14);
+          border: 1px solid #f6e6ec;
+      }
+      [data-testid="stImageCaption"] {
+          text-align: center; color: #8a5a6b; font-weight: 500; padding-top: .45rem;
+      }
+
+      /* ---------- Buttons ---------- */
+      div.stButton > button {
+          border-radius: 999px; font-weight: 600; transition: all .18s ease;
+          border: 1.5px solid #e5b7c8; color: #8e2450; background: #fff7fa;
+      }
+      div.stButton > button:hover {
+          border-color: #c04a77; color: #8e2450; transform: translateY(-1px);
+          box-shadow: 0 6px 16px rgba(192,74,119,.22);
+      }
+      div.stButton > button[kind="primary"] {
+          background: linear-gradient(90deg, #8e2450, #c04a77 60%, #e08a5a);
+          border: none; color: #ffffff; font-size: 1.22rem; font-weight: 700;
+          padding: 1rem 2rem; width: 100%; letter-spacing: .02em;
+          box-shadow: 0 12px 30px rgba(142,36,80,.42);
+      }
+      div.stButton > button[kind="primary"]:hover {
+          color: #ffffff; filter: brightness(1.07); transform: translateY(-2px);
+          box-shadow: 0 16px 36px rgba(142,36,80,.5);
+      }
+      div.stDownloadButton > button {
+          width: 100%; border-radius: 999px; font-weight: 700; padding: .8rem;
+          background: linear-gradient(90deg, #b8860b, #d4af37); border: none;
+          color: #fff; box-shadow: 0 10px 24px rgba(184,134,11,.35);
+      }
+
+      /* ---------- Sidebar ---------- */
+      section[data-testid="stSidebar"] {
+          background: linear-gradient(180deg, #3d0c28 0%, #5c173c 100%);
+      }
+      section[data-testid="stSidebar"] * { color: #ffe9f1 !important; }
+      section[data-testid="stSidebar"] input {
+          background: rgba(255,255,255,.1) !important; border-radius: 10px;
+          border: 1px solid rgba(255,255,255,.3) !important;
+      }
+      .side-logo {
+          font-family: 'Playfair Display', serif; font-size: 1.6rem;
+          font-weight: 800; color: #fff;
+      }
+      .side-logo span { color: #f6d38a; }
+
+      /* ---------- Result & stylist ---------- */
+      .result-banner {
+          text-align: center; padding: 1rem; border-radius: 18px; margin: 1rem 0;
+          background: linear-gradient(90deg, #fdf0e3, #fdeef4);
+          border: 1px solid #f3d9c8; color: #6d1f3c;
+          font-family: 'Playfair Display', serif; font-size: 1.35rem; font-weight: 700;
+      }
+      .stylist-box {
+          background: linear-gradient(180deg, #fffaf5, #ffffff);
+          border: 1px solid #f0e2cf; border-left: 6px solid #d4af37;
+          border-radius: 18px; padding: 1.2rem 1.4rem;
+          box-shadow: 0 10px 28px rgba(150,110,20,.1);
+      }
+      .footer-note { text-align: center; color: #b08b99; font-size: .82rem; padding: 1.2rem 0 .4rem; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+# ---------------------------------------------------------------------------
+# Hero
+# ---------------------------------------------------------------------------
+st.markdown(
+    """
+    <div class="hero">
+      <div class="badge">✦ AI-Powered Fashion Studio ✦</div>
+      <h1>AI <span class="gold">Stitchifier</span></h1>
+      <p>Fall in love with the fabric, then see it as a finished stitched dress —
+         stitched by AI in seconds, before you buy or visit the tailor.</p>
+      <div class="stats">
+        <div class="stat">👗 Realistic stitched preview</div>
+        <div class="stat">🎨 True colors &amp; prints</div>
+        <div class="stat">💡 AI stylist advice</div>
+        <div class="stat">⚡ Ready in under a minute</div>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step-pill"><div class="num">1</div><div><b>Choose Fabric</b><span>5 curated fabrics</span></div></div>
+      <div class="step-pill"><div class="num">2</div><div><b>Pick Design</b><span>Angrakha, Kurti or Maxi</span></div></div>
+      <div class="step-pill"><div class="num">3</div><div><b>AI Stitches It</b><span>One tap transformation</span></div></div>
+      <div class="step-pill"><div class="num">4</div><div><b>Preview &amp; Style</b><span>Download + expert tips</span></div></div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+# ---------------------------------------------------------------------------
+# Sidebar: API key + engine switch
+# ---------------------------------------------------------------------------
 def _saved_secret(name):
     """Secret from Streamlit secrets or .env, if configured."""
     try:
@@ -126,919 +322,280 @@ def _saved_api_key():
     return _saved_secret("GEMINI_API_KEY")
 
 
-def section_head(step, title, hint="", center=False):
-    """Consistent heading block used by every step."""
-    hint_html = f"<p>{hint}</p>" if hint else ""
-    cls = "section-head center" if center else "section-head"
-    st.markdown(
-        f'<div class="{cls}"><span class="step">{step}</span>'
-        f"<h3>{title}</h3>{hint_html}</div>",
-        unsafe_allow_html=True,
-    )
-
-
-def tidy_tagline(text):
-    """'Block Print · Festive' -> 'Block Print, Festive' for cleaner captions."""
-    return text.replace(" · ", ", ")
-
-
-def spacer(rem):
-    st.markdown(f"<div style='height:{rem}rem'></div>", unsafe_allow_html=True)
-
-
-# ---------------------------------------------------------------------------
-# Page setup
-# ---------------------------------------------------------------------------
-st.set_page_config(
-    page_title="AI Stitchifier — See It Stitched Before You Buy",
-    page_icon="🧵",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
-
-# ---------------------------------------------------------------------------
-# EDITORIAL ATELIER THEME — single-file CSS
-#
-#   Palette
-#     Ivory canvas   #FAF7F2   warm paper base
-#     Porcelain      #FFFFFF   panels + surfaces
-#     Hairline       #E7DFD3   borders, dividers
-#     Soft cream     #F3EDE4   subtle fills, tags
-#     Ink            #1C1917   primary text
-#     Ink soft       #57534E   secondary text
-#     Muted          #78716C   tertiary text
-#     Oxblood        #6B1E2E   primary accent
-#     Oxblood hover  #8B2438
-#     Champagne      #B8935A   gold accent
-#     Gold soft      #D4B98A
-#     Sidebar        #1A1614   deep warm charcoal
-#
-#   Type
-#     Display  Playfair Display  (editorial serif)
-#     UI       Inter             (clean sans)
-# ---------------------------------------------------------------------------
-st.markdown(
-    """
-    <style>
-      @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Inter:wght@300;400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap');
-
-      :root {
-          --bg: #FAF7F2;
-          --bg-soft: #F3EDE4;
-          --surface: #FFFFFF;
-          --border: #E7DFD3;
-          --ink: #1C1917;
-          --ink-soft: #57534E;
-          --muted: #78716C;
-          --accent: #6B1E2E;
-          --accent-hover: #8B2438;
-          --gold: #B8935A;
-          --gold-soft: #D4B98A;
-          --sidebar-bg: #1A1614;
-          --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.04), 0 4px 16px rgba(28, 25, 23, 0.05);
-          --shadow-md: 0 2px 4px rgba(28, 25, 23, 0.05), 0 12px 32px rgba(28, 25, 23, 0.08);
-      }
-
-      /* ---------- Base ---------- */
-      html, body, [class*="css"] {
-          font-family: 'Inter', sans-serif;
-          -webkit-font-smoothing: antialiased;
-          -moz-osx-font-smoothing: grayscale;
-      }
-      .stApp { background: var(--bg); }
-      .stApp, .stApp p, .stApp li { color: var(--ink); }
-      footer { visibility: hidden; }
-      .block-container {
-          padding-top: 2rem;
-          padding-bottom: 3rem;
-          max-width: 1120px;
-      }
-      [data-testid="stCaptionContainer"],
-      [data-testid="stCaptionContainer"] p {
-          color: var(--muted) !important;
-          font-size: 0.75rem;
-          text-align: center;
-          font-weight: 400;
-          letter-spacing: 0.01em;
-      }
-
-      /* ---------- Header + Toolbar (fully visible, dark ink icons) ---------- */
-      header[data-testid="stHeader"] {
-          background: var(--bg) !important;
-          border-bottom: 1px solid transparent;
-          color: var(--ink) !important;
-      }
-
-      [data-testid="stToolbar"],
-      [data-testid="stToolbarActions"],
-      [data-testid="stDecoration"] {
-          background: transparent !important;
-          color: var(--ink) !important;
-          opacity: 1 !important;
-          visibility: visible !important;
-      }
-      [data-testid="stToolbar"] {
-          right: 0.75rem !important;
-          top: 0.5rem !important;
-          display: flex !important;
-      }
-
-      /* All header / toolbar buttons */
-      header[data-testid="stHeader"] button,
-      header[data-testid="stHeader"] [role="button"],
-      [data-testid="stToolbar"] button,
-      [data-testid="stToolbar"] [role="button"],
-      [data-testid="stToolbarActions"] button,
-      [data-testid="baseButton-header"],
-      [data-testid="baseButton-headerNoPadding"],
-      [data-testid="stAppDeployButton"],
-      [data-testid="manage-app-button"],
-      [data-testid="stMainMenu"] {
-          visibility: visible !important;
-          opacity: 1 !important;
-          color: var(--ink) !important;
-          -webkit-text-fill-color: var(--ink) !important;
-          background: transparent !important;
-          border: 1px solid transparent !important;
-          border-radius: 6px !important;
-          transition: background 0.18s ease, border-color 0.18s ease;
-      }
-
-      header[data-testid="stHeader"] button:hover,
-      [data-testid="stToolbar"] button:hover,
-      [data-testid="stToolbarActions"] button:hover,
-      [data-testid="baseButton-header"]:hover,
-      [data-testid="baseButton-headerNoPadding"]:hover,
-      [data-testid="stAppDeployButton"]:hover,
-      [data-testid="manage-app-button"]:hover,
-      [data-testid="stMainMenu"]:hover {
-          background: var(--bg-soft) !important;
-          border-color: var(--border) !important;
-          color: var(--ink) !important;
-      }
-
-      /* SVG icons inside header — override inline opacity / light fills */
-      header[data-testid="stHeader"] svg,
-      header[data-testid="stHeader"] svg *,
-      [data-testid="stToolbar"] svg,
-      [data-testid="stToolbar"] svg *,
-      [data-testid="stToolbarActions"] svg,
-      [data-testid="stToolbarActions"] svg *,
-      [data-testid="stAppDeployButton"] svg,
-      [data-testid="stAppDeployButton"] svg *,
-      [data-testid="stMainMenu"] svg,
-      [data-testid="stMainMenu"] svg * {
-          color: var(--ink) !important;
-          fill: var(--ink) !important;
-          stroke: var(--ink) !important;
-          fill-opacity: 1 !important;
-          stroke-opacity: 1 !important;
-          opacity: 1 !important;
-          visibility: visible !important;
-      }
-
-      /* Material Symbols icons — MUST keep icon font, never Inter */
-      [data-testid="stIconMaterial"],
-      span[data-testid="stIconMaterial"],
-      .material-symbols-rounded,
-      [data-testid="stToolbar"] .material-symbols-rounded,
-      [data-testid="stHeader"] .material-symbols-rounded,
-      [data-testid="stMainMenu"] .material-symbols-rounded {
-          font-family: 'Material Symbols Rounded', 'Material Icons', sans-serif !important;
-          color: var(--ink) !important;
-          -webkit-text-fill-color: var(--ink) !important;
-          fill: var(--ink) !important;
-          opacity: 1 !important;
-          visibility: visible !important;
-          font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24 !important;
-          -webkit-font-feature-settings: 'liga' !important;
-          font-feature-settings: 'liga' !important;
-      }
-
-      /* Toolbar text labels only (not spans that hold icons) */
-      [data-testid="stToolbar"] p,
-      [data-testid="stAppDeployButton"] p,
-      [data-testid="baseButton-header"] p,
-      [data-testid="baseButton-headerNoPadding"] p,
-      [data-testid="stMainMenu"] p {
-          color: var(--ink) !important;
-          -webkit-text-fill-color: var(--ink) !important;
-          visibility: visible !important;
-          opacity: 1 !important;
-          font-family: 'Inter', sans-serif !important;
-          font-size: 0.82rem !important;
-          font-weight: 500 !important;
-      }
-
-      /* Running status / progress widget */
-      [data-testid="stStatusWidget"],
-      [data-testid="stStatusWidget"] *,
-      [data-testid="stStatusWidget"] svg,
-      [data-testid="stStatusWidget"] svg * {
-          visibility: visible !important;
-          opacity: 1 !important;
-          color: var(--ink) !important;
-          fill: var(--ink) !important;
-          stroke: var(--ink) !important;
-      }
-
-      /* Main menu (three dots) visible and dark */
-      #MainMenu,
-      [data-testid="stMainMenu"] {
-          visibility: visible !important;
-          opacity: 1 !important;
-          color: var(--ink) !important;
-      }
-
-      /* ---------- HERO ---------- */
-      .hero {
-          text-align: center;
-          padding: 2rem 0 3rem;
-          border-bottom: 1px solid var(--border);
-          margin-bottom: 2.5rem;
-      }
-      .hero-rule {
-          width: 40px;
-          height: 1px;
-          background: var(--gold);
-          margin: 0 auto 1.6rem;
-      }
-      .hero-eyebrow {
-          font-size: 0.68rem;
-          font-weight: 600;
-          letter-spacing: 0.28em;
-          text-transform: uppercase;
-          color: var(--gold);
-          margin-bottom: 1.2rem;
-      }
-      .hero h1 {
-          font-family: 'Playfair Display', serif;
-          font-size: clamp(2.6rem, 5vw, 4.2rem);
-          font-weight: 500;
-          line-height: 1.08;
-          color: var(--ink);
-          margin: 0 auto 1.4rem;
-          max-width: 820px;
-          letter-spacing: -0.02em;
-      }
-      .hero h1 em {
-          font-style: italic;
-          color: var(--accent);
-          font-weight: 400;
-      }
-      .hero-lead {
-          font-size: 1.05rem;
-          color: var(--ink-soft);
-          max-width: 580px;
-          margin: 0 auto;
-          line-height: 1.7;
-          font-weight: 400;
-      }
-
-      /* ---------- SECTION HEADS ---------- */
-      .section-head { margin-bottom: 1.4rem; }
-      .section-head.center { text-align: center; }
-      .section-head .step {
-          font-size: 0.62rem;
-          font-weight: 700;
-          letter-spacing: 0.22em;
-          text-transform: uppercase;
-          color: var(--gold);
-          display: block;
-          margin-bottom: 0.45rem;
-      }
-      .section-head h3 {
-          font-family: 'Playfair Display', serif;
-          font-size: 1.7rem;
-          font-weight: 500;
-          color: var(--ink);
-          margin: 0 0 0.35rem;
-          letter-spacing: -0.01em;
-          line-height: 1.2;
-      }
-      .section-head p {
-          font-size: 0.88rem;
-          color: var(--muted);
-          margin: 0;
-          line-height: 1.55;
-      }
-
-      /* ---------- PANELS ---------- */
-      div[class*="st-key-panel_"] {
-          background: var(--surface) !important;
-          border: 1px solid var(--border) !important;
-          border-radius: 12px !important;
-          padding: 1.6rem !important;
-          box-shadow: var(--shadow-sm) !important;
-          box-sizing: border-box;
-      }
-
-      /* Stylist dossier */
-      div[class*="st-key-stylist_box"] {
-          background: var(--surface) !important;
-          border: 1px solid var(--border) !important;
-          border-left: 3px solid var(--gold) !important;
-          border-radius: 6px !important;
-          padding: 1.8rem 2rem !important;
-          box-shadow: var(--shadow-sm) !important;
-      }
-      div[class*="st-key-stylist_box"] h3 {
-          font-family: 'Inter', sans-serif !important;
-          font-size: 0.68rem !important;
-          font-weight: 700 !important;
-          letter-spacing: 0.16em;
-          text-transform: uppercase;
-          color: var(--gold) !important;
-          margin: 1.6rem 0 0.5rem !important;
-      }
-      div[class*="st-key-stylist_box"] h3:first-child { margin-top: 0 !important; }
-      div[class*="st-key-stylist_box"] p {
-          font-size: 0.9rem;
-          line-height: 1.7;
-          color: var(--ink-soft);
-          margin: 0 0 0.3rem;
-      }
-
-      /* ---------- IMAGES ---------- */
-      [data-testid="stImage"] img {
-          border-radius: 6px;
-      }
-      div[class*="st-key-panel_"] [data-testid="stHorizontalBlock"] [data-testid="stImage"] img {
-          width: 100% !important;
-          height: auto !important;
-          aspect-ratio: 3 / 4;
-          object-fit: cover;
-          border: 1px solid var(--border);
-      }
-      div[class*="st-key-panel_result"] [data-testid="stImage"] img {
-          width: 100% !important;
-          height: auto !important;
-          aspect-ratio: 4 / 5;
-          object-fit: contain;
-          background: var(--bg-soft);
-          border: 1px solid var(--border);
-      }
-
-      /* ---------- SELECTED STATE ---------- */
-      .sel-marker { display: none; }
-      [data-testid="stColumn"]:has(.sel-marker) button {
-          background: var(--accent) !important;
-          color: #FFFFFF !important;
-          border-color: var(--accent) !important;
-          font-weight: 600 !important;
-      }
-      [data-testid="stColumn"]:has(.sel-marker) button p {
-          color: #FFFFFF !important;
-          font-weight: 600 !important;
-      }
-      [data-testid="stColumn"]:has(.sel-marker) button:hover {
-          background: var(--accent-hover) !important;
-          border-color: var(--accent-hover) !important;
-      }
-
-      /* ---------- BUTTONS ---------- */
-      div.stButton > button {
-          min-height: 3rem;
-          padding: 0.4rem 0.6rem;
-          line-height: 1.25;
-          border-radius: 8px;
-          font-family: 'Inter', sans-serif;
-          font-weight: 500;
-          font-size: 0.82rem;
-          border: 1px solid var(--border);
-          color: var(--ink);
-          background: var(--surface);
-          transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
-      }
-      div.stButton > button p { text-align: center; margin: 0; }
-      div.stButton > button:hover {
-          border-color: var(--accent);
-          color: var(--accent);
-          background: var(--surface);
-      }
-      div.stButton > button:focus-visible {
-          outline: 2px solid var(--accent);
-          outline-offset: 2px;
-      }
-
-      /* Primary CTA — solid oxblood, centered, tactile */
-      .stButton:has(button[kind="primary"]) {
-          display: flex;
-          justify-content: center;
-      }
-      div.stButton > button[kind="primary"],
-      div.stButton > button[data-testid="baseButton-primary"] {
-          width: 100% !important;
-          max-width: 480px !important;
-          min-height: 3.8rem;
-          padding: 1rem 2rem;
-          background: var(--accent);
-          border: 1px solid var(--accent);
-          color: #FFFFFF;
-          font-family: 'Playfair Display', serif;
-          font-size: 1.22rem;
-          font-weight: 500;
-          letter-spacing: 0.02em;
-          box-shadow: 0 8px 24px rgba(107, 30, 46, 0.18);
-          transition: all 0.25s ease;
-      }
-      div.stButton > button[kind="primary"] p,
-      div.stButton > button[data-testid="baseButton-primary"] p {
-          color: #FFFFFF !important;
-          font-family: 'Playfair Display', serif;
-          font-weight: 500;
-      }
-      div.stButton > button[kind="primary"]:hover,
-      div.stButton > button[data-testid="baseButton-primary"]:hover {
-          background: var(--accent-hover);
-          border-color: var(--accent-hover);
-          color: #FFFFFF;
-          transform: translateY(-1px);
-          box-shadow: 0 12px 28px rgba(107, 30, 46, 0.26);
-      }
-
-      /* Download button — champagne gold */
-      div.stDownloadButton > button {
-          width: 100%;
-          min-height: 3.2rem;
-          border-radius: 8px;
-          font-family: 'Inter', sans-serif;
-          font-weight: 600;
-          font-size: 0.82rem;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-          background: var(--gold);
-          border: 1px solid var(--gold);
-          color: #FFFFFF;
-          transition: all 0.2s ease;
-      }
-      div.stDownloadButton > button:hover {
-          background: #A17F4C;
-          border-color: #A17F4C;
-          color: #FFFFFF;
-      }
-      div.stDownloadButton > button:focus-visible {
-          outline: 2px solid var(--gold-soft);
-          outline-offset: 2px;
-      }
-
-      /* ---------- SIDEBAR ---------- */
-      section[data-testid="stSidebar"] {
-          background: var(--sidebar-bg);
-          border-right: 1px solid rgba(212, 185, 138, 0.12);
-      }
-      section[data-testid="stSidebar"] * { color: #E8E2DA !important; }
-      section[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
-      section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
-          color: #9A9086 !important;
-          text-align: left;
-          font-size: 0.75rem;
-      }
-      section[data-testid="stSidebar"] hr {
-          border-color: rgba(255, 255, 255, 0.08) !important;
-          margin: 1.2rem 0 !important;
-      }
-      section[data-testid="stSidebar"] h3 {
-          font-family: 'Inter', sans-serif !important;
-          font-size: 0.68rem !important;
-          font-weight: 600 !important;
-          letter-spacing: 0.18em;
-          text-transform: uppercase;
-          color: var(--gold-soft) !important;
-          margin-bottom: 0.6rem !important;
-      }
-      section[data-testid="stSidebar"] input {
-          background: rgba(255, 255, 255, 0.05) !important;
-          border-radius: 6px !important;
-          border: 1px solid rgba(212, 185, 138, 0.22) !important;
-          color: #E8E2DA !important;
-          font-family: 'Inter', sans-serif;
-          font-size: 0.82rem;
-      }
-      section[data-testid="stSidebar"] input:focus {
-          border-color: var(--gold-soft) !important;
-          box-shadow: 0 0 0 2px rgba(212, 185, 138, 0.2) !important;
-          outline: none !important;
-      }
-      section[data-testid="stSidebar"] [role="radiogroup"] { gap: 0.4rem; }
-      section[data-testid="stSidebar"] [role="radiogroup"] label {
-          background: rgba(255, 255, 255, 0.03);
-          border: 1px solid rgba(212, 185, 138, 0.16);
-          border-radius: 6px;
-          padding: 0.5rem 0.7rem;
-          transition: all 0.2s ease;
-      }
-      section[data-testid="stSidebar"] [role="radiogroup"] label:hover {
-          border-color: rgba(212, 185, 138, 0.4);
-          background: rgba(212, 185, 138, 0.06);
-      }
-      section[data-testid="stSidebar"] .side-logo {
-          font-family: 'Playfair Display', serif;
-          font-size: 1.7rem;
-          font-weight: 600;
-          color: #FFFFFF !important;
-          margin-bottom: 0.3rem;
-          letter-spacing: -0.01em;
-      }
-      section[data-testid="stSidebar"] .side-logo em {
-          color: var(--gold-soft);
-          font-style: italic;
-          font-weight: 400;
-      }
-
-      /* Atelier guide */
-      .guide-title {
-          font-family: 'Inter', sans-serif;
-          font-size: 0.68rem;
-          font-weight: 600;
-          letter-spacing: 0.18em;
-          text-transform: uppercase;
-          color: var(--gold-soft) !important;
-          margin-bottom: 0.8rem;
-      }
-      .guide-list {
-          font-family: 'Inter', sans-serif;
-          font-size: 0.82rem;
-          color: #E8E2DA;
-          line-height: 1.9;
-          font-weight: 300;
-      }
-
-      /* ---------- PREVIEW FRAMES (centered editorial size) ---------- */
-      div[class*="st-key-fabric_preview"],
-      div[class*="st-key-design_preview"] {
-          margin-top: 1.2rem;
-          max-width: 400px;
-          margin-left: auto;
-          margin-right: auto;
-      }
-      div[class*="st-key-fabric_preview"] [data-testid="stImage"] img,
-      div[class*="st-key-design_preview"] [data-testid="stImage"] img {
-          border-radius: 6px;
-          width: 100% !important;
-          aspect-ratio: 4 / 5;
-          object-fit: cover;
-          border: 1px solid var(--border);
-      }
-      .preview-bar {
-          padding: 1rem 0 0;
-          margin-top: 1rem;
-          border-top: 1px solid var(--border);
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 1rem;
-      }
-      .preview-label {
-          font-size: 0.6rem;
-          font-weight: 600;
-          letter-spacing: 0.16em;
-          text-transform: uppercase;
-          color: var(--gold);
-          margin-bottom: 0.15rem;
-      }
-      .preview-name {
-          font-family: 'Playfair Display', serif;
-          font-size: 1.1rem;
-          font-weight: 500;
-          color: var(--ink);
-          line-height: 1.2;
-      }
-      .preview-tag {
-          font-size: 0.7rem;
-          font-weight: 500;
-          color: var(--muted);
-          background: var(--bg-soft);
-          padding: 0.3rem 0.65rem;
-          border-radius: 4px;
-          white-space: nowrap;
-      }
-
-      /* Tailor's promise */
-      .tailor-promise {
-          margin-top: 0.9rem;
-          padding: 0.85rem 1rem;
-          background: var(--bg-soft);
-          border-left: 2px solid var(--gold);
-          border-radius: 0 4px 4px 0;
-          font-size: 0.82rem;
-          line-height: 1.6;
-          color: var(--ink-soft);
-      }
-      .tailor-promise b { color: var(--ink); font-weight: 600; }
-
-      /* ---------- RESULT GALLERY BADGES ---------- */
-      div[class*="st-key-panel_result_before"],
-      div[class*="st-key-panel_result_after"] {
-          position: relative;
-      }
-      div[class*="st-key-panel_result_before"]::before {
-          content: "RAW TEXTILE";
-          position: absolute;
-          top: 1.7rem;
-          left: 1.7rem;
-          z-index: 10;
-          background: rgba(28, 25, 23, 0.85);
-          color: #FFFFFF;
-          font-family: 'Inter', sans-serif;
-          font-size: 0.55rem;
-          font-weight: 600;
-          letter-spacing: 0.16em;
-          padding: 0.35rem 0.7rem;
-          border-radius: 4px;
-      }
-      div[class*="st-key-panel_result_after"]::before {
-          content: "BESPOKE STITCHED";
-          position: absolute;
-          top: 1.7rem;
-          left: 1.7rem;
-          z-index: 10;
-          background: var(--gold);
-          color: #FFFFFF;
-          font-family: 'Inter', sans-serif;
-          font-size: 0.55rem;
-          font-weight: 600;
-          letter-spacing: 0.16em;
-          padding: 0.35rem 0.7rem;
-          border-radius: 4px;
-      }
-
-      /* Result banner */
-      .result-banner {
-          display: flex;
-          align-items: center;
-          gap: 1.4rem;
-          margin: 2.2rem 0 1.4rem;
-          font-family: 'Playfair Display', serif;
-          font-size: 1.9rem;
-          font-weight: 500;
-          color: var(--ink);
-          letter-spacing: -0.01em;
-      }
-      .result-banner::before,
-      .result-banner::after {
-          content: "";
-          flex: 1;
-          height: 1px;
-          background: var(--border);
-      }
-
-      /* ---------- FOOTER ---------- */
-      .footer-note {
-          text-align: center;
-          color: var(--muted);
-          font-size: 0.75rem;
-          padding: 2rem 0 0.8rem;
-          margin-top: 2.5rem;
-          border-top: 1px solid var(--border);
-          line-height: 1.7;
-          font-weight: 300;
-      }
-
-      @media (max-width: 820px) {
-          .hero { padding: 1.6rem 0 2rem; }
-          .hero h1 { font-size: 2.4rem; }
-          div[class*="st-key-fabric_preview"],
-          div[class*="st-key-design_preview"] { max-width: 100%; }
-      }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
-
-# ---------------------------------------------------------------------------
-# HERO — clean editorial
-# ---------------------------------------------------------------------------
-st.markdown(
-    """
-    <div class="hero">
-      <div class="hero-rule"></div>
-      <div class="hero-eyebrow">The Atelier</div>
-      <h1>See your fabric, <em>faithfully</em> stitched.</h1>
-      <p class="hero-lead">Choose an unstitched fabric and a silhouette. Our AI
-      tailor drapes it into a finished outfit — colours, prints, and borders
-      preserved.</p>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
-# ---------------------------------------------------------------------------
-# Sidebar: API key + engine switch (logic unchanged)
-# ---------------------------------------------------------------------------
 with st.sidebar:
-    st.markdown('<div class="side-logo">AI Stitchifier<em>.</em></div>', unsafe_allow_html=True)
+    st.markdown('<div class="side-logo">🧵 AI <span>Stitchifier</span></div>',
+                unsafe_allow_html=True)
     st.caption("Your virtual boutique tailor")
     st.divider()
-    st.subheader("Studio settings")
+    st.subheader("⚙️ Studio Settings")
     engine = st.radio(
         "AI Engine",
         ["Google Gemini"],
         help="AI previews are cached for instant demo; live generation "
              "uses the Gemini API.",
     )
-    api_key = st.text_input(
-        "Gemini API Key",
-        value=_saved_api_key(),
-        type="password",
-        help="Free key from Google AI Studio (aistudio.google.com). "
-             "On Streamlit Cloud, store it in Secrets instead.",
-    )
-    if api_key.strip().lower().startswith("hf_"):
-        st.error(
-            "Ye Hugging Face token (hf_...) hai, Gemini key nahi. "
-            "Sidebar aur GEMINI_API_KEY secret mein aistudio.google.com "
-            "wali Gemini key lagayein; hf_ token sirf HF_TOKEN mein rakhein."
+    api_key = _saved_api_key()
+    if True:
+        api_key = st.text_input(
+            "Gemini API Key",
+            value=_saved_api_key(),
+            type="password",
+            help="Free key from Google AI Studio (aistudio.google.com). "
+                 "On Streamlit Cloud, store it in Secrets instead.",
         )
+        if api_key.strip().lower().startswith("hf_"):
+            st.error(
+                "Ye Hugging Face token (hf_...) hai, Gemini key nahi. "
+                "Sidebar aur GEMINI_API_KEY secret mein aistudio.google.com "
+                "wali Gemini key lagayein; hf_ token sirf HF_TOKEN mein rakhein."
+            )
     st.divider()
     st.markdown(
-        """
-        <div class="guide-title">Atelier Guide</div>
-        <div class="guide-list">
-          1. Choose or upload a fabric<br>
-          2. Pick a dress design<br>
-          3. Tap <b>Stitch my dress</b><br>
-          4. Download &amp; get styling tips
-        </div>
-        """,
-        unsafe_allow_html=True,
+        "**How it works**\n\n"
+        "1. Choose or upload a fabric\n"
+        "2. Pick a dress design\n"
+        "3. Tap **Stitch My Dress with AI**\n"
+        "4. Download & get styling tips"
     )
 
 use_gemini = False
 use_demo = True  # cached previews; live Gemini when quota available
 
+
 # ---------------------------------------------------------------------------
-# Step 1 & 2: fabric gallery + dress template (stacked vertically)
+# Catalog data: price + description for each fabric
 # ---------------------------------------------------------------------------
+FABRIC_DETAILS = {
+    "Maroon & Gold": ("PKR 6,499", "Premium lawn with gold block-print motifs and a rich festive border. Perfect for evening wear."),
+    "Emerald Floral": ("PKR 5,999", "Soft chiffon with delicate pink florals. Light, breezy and elegant for summer days."),
+    "Mustard Ajrak": ("PKR 4,499", "Traditional cotton ajrak in mustard and teal. A timeless cultural classic."),
+    "Royal Blue": ("PKR 7,499", "Luxurious chiffon with silver embroidery. Made for festive nights and celebrations."),
+    "Peach Rose": ("PKR 4,999", "Fresh peach lawn with romantic rose prints. Soft, feminine and graceful."),
+}
+
+DESIGN_DETAILS = {
+    "Classic Angrakha Frock": "Traditional crossover wrap bodice with a flared skirt. Timeless and festive.",
+    "Straight Kurti": "Clean straight-cut kurta with side slits. Everyday elegance, easy to wear.",
+    "Long Maxi Dress": "Floor-length flowing gown silhouette. Dramatic, graceful, occasion-ready.",
+}
+
+# Extra catalog / wizard styling
+st.markdown(
+    """
+    <style>
+      .price { font-size: 1.25rem; font-weight: 700; color: #8e2450; }
+      .old-price { color: #b08b99; text-decoration: line-through; font-size: .9rem; margin-left: .4rem; }
+      .fabric-name { font-family: 'Playfair Display', serif; font-size: 1.3rem; font-weight: 700; color: #6d1f3c; margin: .5rem 0 0; }
+      .fabric-desc { color: #7a5c66; font-size: .88rem; min-height: 3.4em; }
+      .tag { display:inline-block; background:#fdeef4; color:#8e2450; border-radius:999px;
+             padding:.15rem .7rem; font-size:.72rem; font-weight:600; letter-spacing:.06em; }
+      .progress-wrap { display:flex; align-items:center; gap:.6rem; margin: .2rem 0 1.4rem; }
+      .progress-dot { width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
+                      font-weight:700; background:#f3e0e7; color:#9a7482; flex:0 0 auto; }
+      .progress-dot.active { background:linear-gradient(135deg,#8e2450,#c04a77); color:#fff;
+                             box-shadow:0 6px 18px rgba(142,36,80,.4); }
+      .progress-dot.done { background:#d4af37; color:#fff; }
+      .progress-line { flex:1; height:3px; background:#f3e0e7; border-radius:99px; }
+      .progress-line.done { background:#d4af37; }
+      .progress-label { font-size:.8rem; font-weight:600; color:#6d1f3c; white-space:nowrap; }
+      .summary-bar { background:linear-gradient(90deg,#fdf0e3,#fdeef4); border:1px solid #f3d9c8;
+                     border-radius:16px; padding:.9rem 1.2rem; color:#6d1f3c; font-weight:600;
+                     text-align:center; margin-bottom:1.2rem; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+# ---------------------------------------------------------------------------
+# Wizard state
+# ---------------------------------------------------------------------------
+if "step" not in st.session_state:
+    st.session_state["step"] = 1
 if "selected_fabric" not in st.session_state:
-    st.session_state["selected_fabric"] = next(iter(SAMPLE_FABRICS))
+    st.session_state["selected_fabric"] = None
 if "selected_design" not in st.session_state:
-    st.session_state["selected_design"] = next(iter(DRESS_TEMPLATES))
+    st.session_state["selected_design"] = None
 
-# ── Step 1: Fabric ─────────────────────────────────────────────────────────
-with st.container(border=True, key="panel_fabric"):
-    section_head("Step 1", "Choose your fabric", "Tap a swatch to select it.")
+step = st.session_state["step"]
 
-    gallery = st.columns(len(SAMPLE_FABRICS))
-    for col, (name, (filename, tagline)) in zip(gallery, SAMPLE_FABRICS.items()):
-        with col:
-            thumb = load_image(FABRIC_DIR / filename, max_side=420)
-            st.image(thumb, use_container_width=True)
-            is_selected = st.session_state["selected_fabric"] == name
-            label = f"✓ {name}" if is_selected else name
-            if is_selected:
-                st.markdown('<span class="sel-marker"></span>', unsafe_allow_html=True)
-            if st.button(label, key=f"fabric_{name}", use_container_width=True):
-                st.session_state["selected_fabric"] = name
-                st.rerun()
-            st.caption(tidy_tagline(tagline))
 
+def progress_bar(current):
+    labels = ["1 · Fabric", "2 · Design", "3 · Stitch with AI"]
+    html = '<div class="progress-wrap">'
+    for i, label in enumerate(labels, start=1):
+        cls = "active" if i == current else ("done" if i < current else "")
+        mark = "✓" if i < current else str(i)
+        html += f'<div class="progress-dot {cls}">{mark}</div>'
+        html += f'<div class="progress-label">{label}</div>'
+        if i < 3:
+            html += f'<div class="progress-line {"done" if i < current else ""}"></div>'
+    html += "</div>"
+    st.markdown(html, unsafe_allow_html=True)
+
+
+progress_bar(step)
+
+# ---------------------------------------------------------------------------
+# STEP 1: Fabric catalog
+# ---------------------------------------------------------------------------
+if step == 1:
+    st.markdown('<div class="kicker" style="letter-spacing:.22em;text-transform:uppercase;'
+                'font-size:.68rem;font-weight:700;color:#c04a77;">Step 1 · Our Collection</div>',
+                unsafe_allow_html=True)
+    st.subheader("Choose Your Fabric")
+    st.caption("Select a fabric to visualize it as a stitched dress with AI.")
+
+    names = list(SAMPLE_FABRICS)
+    for row_start in range(0, len(names), 3):
+        cols = st.columns(3, gap="large")
+        for col, name in zip(cols, names[row_start:row_start + 3]):
+            filename, tagline = SAMPLE_FABRICS[name]
+            price, desc = FABRIC_DETAILS[name]
+            with col:
+                st.markdown('<div class="card">', unsafe_allow_html=True)
+                st.image(load_image(FABRIC_DIR / filename, max_side=640),
+                         use_container_width=True)
+                st.markdown(f'<span class="tag">{tagline}</span>', unsafe_allow_html=True)
+                st.markdown(f'<div class="fabric-name">{name}</div>', unsafe_allow_html=True)
+                st.markdown(f'<div class="fabric-desc">{desc}</div>', unsafe_allow_html=True)
+                st.markdown(f'<span class="price">{price}</span>', unsafe_allow_html=True)
+                cart_col, select_col = st.columns(2)
+                with cart_col:
+                    if st.button("🛒 Add to Cart", key=f"cart_{name}",
+                                 use_container_width=True):
+                        st.toast(f"{name} added to cart 🛒")
+                with select_col:
+                    if st.button("✨ Visualize", key=f"select_{name}",
+                                 use_container_width=True):
+                        st.session_state["selected_fabric"] = name
+                        st.session_state["step"] = 2
+                        st.rerun()
+                st.markdown("</div>", unsafe_allow_html=True)
+        st.write("")
+
+# ---------------------------------------------------------------------------
+# STEP 2: Design selection
+# ---------------------------------------------------------------------------
+elif step == 2:
     chosen = st.session_state["selected_fabric"]
-    fabric_image = load_image(FABRIC_DIR / SAMPLE_FABRICS[chosen][0])
-
-    with st.container(key="fabric_preview"):
-        st.image(fabric_image, use_container_width=True)
-        st.markdown(
-            f"""
-            <div class="preview-bar">
-              <div>
-                <div class="preview-label">Selected Fabric</div>
-                <div class="preview-name">{chosen}</div>
-              </div>
-              <span class="preview-tag">{tidy_tagline(SAMPLE_FABRICS[chosen][1])}</span>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-spacer(1.2)
-
-# ── Step 2: Dress design ───────────────────────────────────────────────────
-with st.container(border=True, key="panel_design"):
-    section_head("Step 2", "Dress design",
-                 "Your fabric will be stitched into this silhouette.")
-
-    design_cols = st.columns(len(DRESS_TEMPLATES))
-    for col, (name, filename) in zip(design_cols, DRESS_TEMPLATES.items()):
-        with col:
-            thumb = load_image(TEMPLATE_DIR / filename, max_side=420)
-            st.image(thumb, use_container_width=True)
-            is_selected = st.session_state["selected_design"] == name
-            label = f"✓ {name}" if is_selected else name
-            if is_selected:
-                st.markdown('<span class="sel-marker"></span>', unsafe_allow_html=True)
-            if st.button(label, key=f"design_{name}", use_container_width=True):
-                st.session_state["selected_design"] = name
-                st.rerun()
-
-    design_name = st.session_state["selected_design"]
-    template_image = load_image(TEMPLATE_DIR / DRESS_TEMPLATES[design_name])
-
-    with st.container(key="design_preview"):
-        st.image(template_image, use_container_width=True)
-        st.markdown(
-            f"""
-            <div class="preview-bar">
-              <div>
-                <div class="preview-label">Selected Silhouette</div>
-                <div class="preview-name">{design_name}</div>
-              </div>
-              <span class="preview-tag">Bespoke Cut</span>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
+    price, _ = FABRIC_DETAILS[chosen]
     st.markdown(
-        '<div class="tailor-promise"><b>Tailor\'s promise:</b> your fabric\'s '
-        'colours, motifs and border are preserved and draped naturally over '
-        'the bodice, sleeves and skirt of your chosen design.</div>',
+        f'<div class="summary-bar">🧵 Selected fabric: {chosen} · {price}</div>',
         unsafe_allow_html=True,
     )
-
-# ---------------------------------------------------------------------------
-# Step 3: AI transformation
-# ---------------------------------------------------------------------------
-spacer(1.6)
-section_head("Step 3", "Stitch your dress", center=True)
-
-if st.button("Stitch my dress with AI", type="primary"):
-    if not api_key.strip():
-        st.error(
-            "Please enter your Gemini API key in the sidebar first, "
-            "then tap Stitch my dress with AI."
-        )
-    else:
-        with st.spinner("Our AI tailor is cutting, draping and stitching your dress…"):
-            if use_demo:
-                result, error = load_demo_preview(chosen, design_name)
-            elif use_gemini:
-                result, error = transform_with_gemini(
-                    api_key, fabric_image, template_image
-                )
-            else:
-                result, error = transform_with_huggingface(
-                    fabric_image, template_image,
-                    hf_token=_saved_secret("HF_TOKEN"),
-                )
-        if error:
-            st.error(error)
-            st.session_state.pop("result_image", None)
-        else:
-            st.session_state["result_image"] = result
-            st.session_state["result_fabric"] = fabric_image
-            st.session_state.pop("stylist_advice", None)
-            st.balloons()
-
-# ---------------------------------------------------------------------------
-# Step 4: before / after + download + AI stylist
-# ---------------------------------------------------------------------------
-if "result_image" in st.session_state:
-    st.markdown('<div class="result-banner">Your stitched dress is ready</div>',
+    st.markdown('<div class="kicker" style="letter-spacing:.22em;text-transform:uppercase;'
+                'font-size:.68rem;font-weight:700;color:#c04a77;">Step 2 · Dress Design</div>',
                 unsafe_allow_html=True)
+    st.subheader("Pick Your Dress Design")
+    st.caption("AI will stitch your selected fabric into the design you choose.")
 
-    before, after = st.columns(2, gap="large")
-    with before:
-        with st.container(border=True, key="panel_result_before"):
-            st.image(st.session_state["result_fabric"], use_container_width=True)
-    with after:
-        with st.container(border=True, key="panel_result_after"):
-            st.image(st.session_state["result_image"], use_container_width=True)
+    cols = st.columns(3, gap="large")
+    for col, (name, filename) in zip(cols, DRESS_TEMPLATES.items()):
+        with col:
+            st.markdown('<div class="card">', unsafe_allow_html=True)
+            st.image(load_image(TEMPLATE_DIR / filename, max_side=640),
+                     use_container_width=True)
+            st.markdown(f'<div class="fabric-name">{name}</div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="fabric-desc">{DESIGN_DETAILS[name]}</div>',
+                        unsafe_allow_html=True)
+            if st.button(f"Select {name}", key=f"design_{name}",
+                         use_container_width=True):
+                st.session_state["selected_design"] = name
+                st.session_state["step"] = 3
+                st.rerun()
+            st.markdown("</div>", unsafe_allow_html=True)
 
-    spacer(0.8)
-    st.download_button(
-        "Download my stitched dress",
-        data=image_to_bytes(st.session_state["result_image"]),
-        file_name="ai-stitchifier-dress.png",
-        mime="image/png",
-        use_container_width=True,
+    st.write("")
+    if st.button("← Back to Fabrics"):
+        st.session_state["step"] = 1
+        st.rerun()
+
+# ---------------------------------------------------------------------------
+# STEP 3: Stitch with AI + result
+# ---------------------------------------------------------------------------
+elif step == 3:
+    chosen = st.session_state["selected_fabric"]
+    design_name = st.session_state["selected_design"]
+    price, _ = FABRIC_DETAILS[chosen]
+    fabric_image = load_image(FABRIC_DIR / SAMPLE_FABRICS[chosen][0])
+
+    st.markdown(
+        f'<div class="summary-bar">🧵 {chosen} ({price}) &nbsp;→&nbsp; 👗 {design_name}</div>',
+        unsafe_allow_html=True,
     )
+    st.markdown('<div class="kicker" style="letter-spacing:.22em;text-transform:uppercase;'
+                'font-size:.68rem;font-weight:700;color:#c04a77;">Step 3 · AI Tailor</div>',
+                unsafe_allow_html=True)
+    st.subheader("Watch the Magic Happen")
+    st.caption("Enter your Gemini API key in the sidebar, then tap the button below.")
 
-    spacer(1.6)
-    section_head("Step 4", "AI fashion stylist",
-                 "Tailoring details chosen to suit this fabric.")
-    if "stylist_advice" not in st.session_state:
-        if st.button("Get tailoring recommendations", use_container_width=True):
-            with st.spinner("Your stylist is studying the fabric…"):
-                if use_demo:
-                    advice = DEMO_STYLIST_ADVICE[chosen]
-                    error = None
-                else:
-                    advice, error = get_stylist_advice(
-                        api_key, st.session_state["result_fabric"]
-                    )
+    if st.button("✨  Stitch My Dress with AI  ✨", type="primary"):
+        if not api_key.strip():
+            st.error(
+                "Please enter your Gemini API key in the sidebar first, "
+                "then tap Stitch My Dress with AI."
+            )
+        else:
+            with st.spinner("🧵 Our AI tailor is cutting, draping and stitching your dress…"):
+                result, error = load_demo_preview(chosen, design_name)
             if error:
                 st.error(error)
+                st.session_state.pop("result_image", None)
             else:
-                st.session_state["stylist_advice"] = advice
+                st.session_state["result_image"] = result
+                st.session_state["result_fabric"] = fabric_image
+                st.session_state.pop("stylist_advice", None)
+                st.balloons()
+
+    if "result_image" in st.session_state:
+        st.markdown('<div class="result-banner">✦ Your Stitched Masterpiece is Ready ✦</div>',
+                    unsafe_allow_html=True)
+        before, after = st.columns(2, gap="large")
+        with before:
+            st.image(st.session_state["result_fabric"],
+                     caption=f"BEFORE · {chosen} unstitched fabric",
+                     use_container_width=True)
+        with after:
+            st.image(st.session_state["result_image"],
+                     caption=f"AFTER · Stitched {design_name}",
+                     use_container_width=True)
+
+        st.download_button(
+            "⬇️  Download My Stitched Dress",
+            data=image_to_bytes(st.session_state["result_image"]),
+            file_name="ai-stitchifier-dress.png",
+            mime="image/png",
+            use_container_width=True,
+        )
+
+        st.subheader("👗 AI Fashion Stylist")
+        if "stylist_advice" not in st.session_state:
+            if st.button("💡 Get Tailoring Recommendations", use_container_width=True):
+                with st.spinner("Your stylist is studying the fabric…"):
+                    st.session_state["stylist_advice"] = DEMO_STYLIST_ADVICE[chosen]
                 st.rerun()
-    else:
-        with st.container(border=True, key="stylist_box"):
+        else:
+            st.markdown('<div class="stylist-box">', unsafe_allow_html=True)
             st.markdown(st.session_state["stylist_advice"])
+            st.markdown("</div>", unsafe_allow_html=True)
+
+    st.write("")
+    back_col, restart_col = st.columns(2)
+    with back_col:
+        if st.button("← Change Design", use_container_width=True):
+            st.session_state["step"] = 2
+            st.session_state.pop("result_image", None)
+            st.rerun()
+    with restart_col:
+        if st.button("↺ Start Over", use_container_width=True):
+            st.session_state["step"] = 1
+            st.session_state.pop("result_image", None)
+            st.session_state.pop("stylist_advice", None)
+            st.rerun()
 
 st.markdown(
-    '<div class="footer-note">AI Stitchifier — made for people who love beautiful '
-    'fabric. The preview is an artistic visualisation; final results may vary '
-    'slightly with fabric and tailor.</div>',
+    '<div class="footer-note">🧵 AI Stitchifier · Crafted with AI for women who '
+    'love beautiful fabric · Preview is an artistic visualization — final '
+    'results may vary slightly with fabric and tailor.</div>',
     unsafe_allow_html=True,
 )
