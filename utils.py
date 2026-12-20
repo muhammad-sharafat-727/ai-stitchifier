@@ -121,12 +121,16 @@ def transform_with_gemini(api_key, fabric_image, template_image):
 # ---------------------------------------------------------------------------
 # Engine 2: Hugging Face Space fallback (free, no key needed)
 # ---------------------------------------------------------------------------
-def transform_with_huggingface(fabric_image, template_image):
+def transform_with_huggingface(fabric_image, template_image, hf_token=""):
     """
     Fallback: send the template + instruction to a free FLUX Kontext Space.
     Note: single-image editing Spaces cannot see the fabric swatch directly,
     so the fabric colors are described from its dominant palette instead.
     Results are approximate compared with Gemini.
+
+    An optional Hugging Face token (HF_TOKEN in Streamlit Secrets / .env)
+    authenticates the request so it uses the account's own ZeroGPU quota
+    instead of the small shared unauthenticated pool.
     """
     fabric_path = template_path = None
     try:
@@ -144,7 +148,14 @@ def transform_with_huggingface(fabric_image, template_image):
         fabric_path = _save_temp(fabric_image)
         template_path = _save_temp(template_image)
 
-        client = Client(HF_SPACE)
+        token = (hf_token or os.getenv("HF_TOKEN", "")).strip()
+        if token:
+            try:
+                client = Client(HF_SPACE, token=token)
+            except TypeError:  # older gradio_client used hf_token=
+                client = Client(HF_SPACE, hf_token=token)
+        else:
+            client = Client(HF_SPACE)
         result = client.predict(
             input_image=handle_file(template_path),
             prompt=prompt,
@@ -159,6 +170,12 @@ def transform_with_huggingface(fabric_image, template_image):
             output_path = output_path.get("path")
         return load_image(output_path, max_side=2048), None
     except Exception as exc:  # noqa: BLE001
+        if "ZeroGPU" in str(exc) or "quota" in str(exc).lower():
+            return None, (
+                "Hugging Face free quota is finished for now. Please switch "
+                "to the Google Gemini engine in the sidebar — it is the main "
+                "engine and gives the best result."
+            )
         return None, (
             "The free Hugging Face Space is busy or unavailable right now. "
             f"Please retry in a few minutes. ({exc})"
