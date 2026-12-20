@@ -31,12 +31,16 @@ TEMPLATE_DIR = BASE_DIR / "assets" / "templates"
 # Add more dress designs here later: {"Display name": "template_file.png"}
 DRESS_TEMPLATES = {
     "Classic Angrakha Frock": "angrakha_template.png",
+    "Straight Kurti": "kurti_template.png",
+    "Long Maxi Dress": "maxi_template.png",
 }
 
 SAMPLE_FABRICS = {
     "Maroon & Gold": ("maroon_gold.jpg", "Block Print · Festive"),
     "Emerald Floral": ("emerald_floral.jpg", "Chiffon · Summer"),
     "Mustard Ajrak": ("mustard_ajrak.jpg", "Cotton · Traditional"),
+    "Royal Blue": ("royal_blue.jpg", "Chiffon · Embroidered"),
+    "Peach Rose": ("peach_rose.jpg", "Lawn · Floral"),
 }
 
 # ---------------------------------------------------------------------------
@@ -215,7 +219,7 @@ st.markdown(
     <div class="hero">
       <div class="badge">✦ AI-Powered Fashion Studio ✦</div>
       <h1>AI <span class="gold">Stitchifier</span></h1>
-      <p>Fall in love with the fabric, then see it as a finished Angrakha frock —
+      <p>Fall in love with the fabric, then see it as a finished stitched dress —
          stitched by AI in seconds, before you buy or visit the tailor.</p>
       <div class="stats">
         <div class="stat">👗 Realistic stitched preview</div>
@@ -225,8 +229,8 @@ st.markdown(
       </div>
     </div>
     <div class="steps">
-      <div class="step-pill"><div class="num">1</div><div><b>Choose Fabric</b><span>Sample or your photo</span></div></div>
-      <div class="step-pill"><div class="num">2</div><div><b>Pick Design</b><span>Classic Angrakha frock</span></div></div>
+      <div class="step-pill"><div class="num">1</div><div><b>Choose Fabric</b><span>5 curated fabrics</span></div></div>
+      <div class="step-pill"><div class="num">2</div><div><b>Pick Design</b><span>Angrakha, Kurti or Maxi</span></div></div>
       <div class="step-pill"><div class="num">3</div><div><b>AI Stitches It</b><span>One tap transformation</span></div></div>
       <div class="step-pill"><div class="num">4</div><div><b>Preview &amp; Style</b><span>Download + expert tips</span></div></div>
     </div>
@@ -241,10 +245,10 @@ def _saved_secret(name):
     """Secret from Streamlit secrets or .env, if configured."""
     try:
         if name in st.secrets:
-            return st.secrets[name]
+            return str(st.secrets[name]).strip().strip('"').strip("'").strip()
     except Exception:
         pass
-    return os.getenv(name, "")
+    return os.getenv(name, "").strip().strip('"').strip("'").strip()
 
 
 def _saved_api_key():
@@ -264,6 +268,12 @@ with st.sidebar:
         help="Free key from Google AI Studio (aistudio.google.com). "
              "On Streamlit Cloud, store it in Secrets instead.",
     )
+    if api_key.strip().lower().startswith("hf_"):
+        st.error(
+            "Ye Hugging Face token (hf_...) hai, Gemini key nahi. "
+            "Sidebar aur GEMINI_API_KEY secret mein aistudio.google.com "
+            "wali Gemini key lagayein; hf_ token sirf HF_TOKEN mein rakhein."
+        )
     engine = st.radio(
         "AI Engine",
         ["Google Gemini (best quality)", "Free Hugging Face Space (fallback)"],
@@ -274,7 +284,7 @@ with st.sidebar:
     st.markdown(
         "**How it works**\n\n"
         "1. Choose or upload a fabric\n"
-        "2. Preview the Angrakha design\n"
+        "2. Pick a dress design\n"
         "3. Tap **Stitch My Dress with AI**\n"
         "4. Download & get styling tips"
     )
@@ -306,18 +316,9 @@ with left:
                 st.rerun()
             st.caption(tagline)
 
-    uploaded = st.file_uploader(
-        "…or upload your own fabric photo",
-        type=["jpg", "jpeg", "png", "webp"],
-        help="A clear, flat photo of the unstitched fabric works best.",
-    )
-    if uploaded is not None:
-        fabric_image = load_image(uploaded)
-        fabric_label = "Your uploaded fabric"
-    else:
-        chosen = st.session_state["selected_fabric"]
-        fabric_image = load_image(FABRIC_DIR / SAMPLE_FABRICS[chosen][0])
-        fabric_label = f"{chosen} — {SAMPLE_FABRICS[chosen][1]}"
+    chosen = st.session_state["selected_fabric"]
+    fabric_image = load_image(FABRIC_DIR / SAMPLE_FABRICS[chosen][0])
+    fabric_label = f"{chosen} — {SAMPLE_FABRICS[chosen][1]}"
     st.image(fabric_image, caption=f"Selected: {fabric_label}",
              use_container_width=True)
     st.markdown("</div>", unsafe_allow_html=True)
@@ -326,14 +327,26 @@ with right:
     st.markdown('<div class="card">', unsafe_allow_html=True)
     st.markdown('<div class="kicker">Step 2</div><h3>Dress Design</h3>',
                 unsafe_allow_html=True)
-    design_name = st.selectbox("Design template", list(DRESS_TEMPLATES))
+    if "selected_design" not in st.session_state:
+        st.session_state["selected_design"] = next(iter(DRESS_TEMPLATES))
+    design_cols = st.columns(len(DRESS_TEMPLATES))
+    for col, (name, filename) in zip(design_cols, DRESS_TEMPLATES.items()):
+        with col:
+            thumb = load_image(TEMPLATE_DIR / filename, max_side=420)
+            st.image(thumb, use_container_width=True)
+            is_selected = st.session_state["selected_design"] == name
+            label = f"✓ {name}" if is_selected else name
+            if st.button(label, key=f"design_{name}", use_container_width=True):
+                st.session_state["selected_design"] = name
+                st.rerun()
+    design_name = st.session_state["selected_design"]
     template_image = load_image(TEMPLATE_DIR / DRESS_TEMPLATES[design_name])
     st.image(template_image, caption=f"{design_name} · AI will stitch your fabric into this design",
              use_container_width=True)
     st.markdown(
         "✂️ **Tailor's promise:** your fabric's colors, motifs and border are "
-        "preserved and draped naturally over the crossover bodice, sleeves "
-        "and flared skirt."
+        "preserved and draped naturally over the bodice, sleeves and skirt "
+        "of your chosen design."
     )
     st.markdown("</div>", unsafe_allow_html=True)
 
@@ -387,14 +400,14 @@ if "result_image" in st.session_state:
     with after:
         st.image(
             st.session_state["result_image"],
-            caption="AFTER · Stitched Angrakha frock",
+            caption="AFTER · Your stitched dress",
             use_container_width=True,
         )
 
     st.download_button(
         "⬇️  Download My Stitched Dress",
         data=image_to_bytes(st.session_state["result_image"]),
-        file_name="ai-stitchifier-angrakha.png",
+        file_name="ai-stitchifier-dress.png",
         mime="image/png",
         use_container_width=True,
     )
