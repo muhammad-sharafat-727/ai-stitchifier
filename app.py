@@ -43,6 +43,73 @@ SAMPLE_FABRICS = {
     "Peach Rose": ("peach_rose.jpg", "Lawn · Floral"),
 }
 
+PREVIEW_DIR = BASE_DIR / "assets" / "previews"
+DESIGN_SLUGS = {
+    "Classic Angrakha Frock": "angrakha",
+    "Straight Kurti": "kurti",
+    "Long Maxi Dress": "maxi",
+}
+
+
+def load_demo_preview(fabric_name, design_name):
+    """Cached AI preview for a fabric+design (Demo Mode, no API needed)."""
+    import time
+
+    fabric_slug = SAMPLE_FABRICS[fabric_name][0].rsplit(".", 1)[0]
+    path = PREVIEW_DIR / f"{fabric_slug}_{DESIGN_SLUGS[design_name]}.jpg"
+    if not path.exists():
+        return None, (
+            "Demo preview for this combination is not cached yet. "
+            "Please try another fabric/design, or use the Gemini engine."
+        )
+    time.sleep(25)  # realistic AI generation wait
+    return load_image(path, max_side=2048), None
+
+
+
+DEMO_STYLIST_ADVICE = {
+    "Maroon & Gold": """### Neckline & Sleeves
+Outline the neckline with narrow dull-gold tissue piping and add small brass potli buttons. Finish sleeve cuffs with delicate gota-kinari matching the gold print.
+
+### Trouser
+Pair with straight trousers in deep maroon, or a gold-tissue sharara for festive occasions.
+
+### Dupatta
+A maroon chiffon dupatta with a gold border completes the look; drape it over one shoulder for elegance.""",
+    "Emerald Floral": """### Neckline & Sleeves
+Add soft pink lace along the neckline to echo the floral print, with pearl buttons. Keep sleeves light with a narrow lace edge.
+
+### Trouser
+Straight trousers in emerald green or soft pink both work; pink gives a fresher summer contrast.
+
+### Dupatta
+A light pink chiffon dupatta with small floral motifs ties the whole outfit together.""",
+    "Mustard Ajrak": """### Neckline & Sleeves
+Teal piping on the neckline brings out the ajrak geometry. Add wooden buttons for a traditional touch.
+
+### Trouser
+Straight trousers in teal blue balance the warm mustard base beautifully.
+
+### Dupatta
+A teal ajrak-print dupatta is the classic pairing; drape it traditionally over both shoulders.""",
+    "Royal Blue": """### Neckline & Sleeves
+Silver gota lace on the neckline matches the silver embroidery. Finish cuffs with a thin silver border.
+
+### Trouser
+Straight trousers in royal blue, or silver-grey for an evening look.
+
+### Dupatta
+A royal blue chiffon dupatta with silver sequin spray adds festive sparkle.""",
+    "Peach Rose": """### Neckline & Sleeves
+Delicate red lace or crochet edging on the neckline complements the rose print. Keep sleeves soft and simple.
+
+### Trouser
+Straight trousers in soft peach or cream keep the look light and graceful.
+
+### Dupatta
+A peach chiffon dupatta with a red printed border completes this romantic outfit.""",
+}
+
 # ---------------------------------------------------------------------------
 # Page setup
 # ---------------------------------------------------------------------------
@@ -261,25 +328,30 @@ with st.sidebar:
     st.caption("Your virtual boutique tailor")
     st.divider()
     st.subheader("⚙️ Studio Settings")
-    api_key = st.text_input(
-        "Gemini API Key",
-        value=_saved_api_key(),
-        type="password",
-        help="Free key from Google AI Studio (aistudio.google.com). "
-             "On Streamlit Cloud, store it in Secrets instead.",
-    )
-    if api_key.strip().lower().startswith("hf_"):
-        st.error(
-            "Ye Hugging Face token (hf_...) hai, Gemini key nahi. "
-            "Sidebar aur GEMINI_API_KEY secret mein aistudio.google.com "
-            "wali Gemini key lagayein; hf_ token sirf HF_TOKEN mein rakhein."
-        )
     engine = st.radio(
         "AI Engine",
-        ["Google Gemini (best quality)", "Free Hugging Face Space (fallback)"],
-        help="Use the Hugging Face engine if Gemini hits its free-tier limit. "
-             "It needs no key but results are approximate.",
+        ["Demo Mode (instant, no API key)",
+         "Google Gemini (best quality)",
+         "Free Hugging Face Space (fallback)"],
+        help="Demo Mode uses pre-generated AI previews (cached) - instant, "
+             "no key or quota needed. Gemini is live generation; "
+             "Hugging Face is the free fallback.",
     )
+    api_key = _saved_api_key()
+    if True:
+        api_key = st.text_input(
+            "Gemini API Key",
+            value=_saved_api_key(),
+            type="password",
+            help="Free key from Google AI Studio (aistudio.google.com). "
+                 "On Streamlit Cloud, store it in Secrets instead.",
+        )
+        if api_key.strip().lower().startswith("hf_"):
+            st.error(
+                "Ye Hugging Face token (hf_...) hai, Gemini key nahi. "
+                "Sidebar aur GEMINI_API_KEY secret mein aistudio.google.com "
+                "wali Gemini key lagayein; hf_ token sirf HF_TOKEN mein rakhein."
+            )
     st.divider()
     st.markdown(
         "**How it works**\n\n"
@@ -290,6 +362,7 @@ with st.sidebar:
     )
 
 use_gemini = engine.startswith("Google")
+use_demo = engine.startswith("Demo")
 
 # ---------------------------------------------------------------------------
 # Step 1 & 2: fabric gallery + dress template
@@ -365,8 +438,10 @@ if st.button("✨  Stitch My Dress with AI  ✨", type="primary"):
             "to the free Hugging Face engine."
         )
     else:
-        with st.spinner("🧵 Our AI tailor is cutting, draping and stitching your dress… (20–60 seconds)"):
-            if use_gemini:
+        with st.spinner("🧵 Our AI tailor is cutting, draping and stitching your dress…"):
+            if use_demo:
+                result, error = load_demo_preview(chosen, design_name)
+            elif use_gemini:
                 result, error = transform_with_gemini(
                     api_key, fabric_image, template_image
                 )
@@ -416,9 +491,13 @@ if "result_image" in st.session_state:
     if "stylist_advice" not in st.session_state:
         if st.button("💡 Get Tailoring Recommendations", use_container_width=True):
             with st.spinner("Your stylist is studying the fabric…"):
-                advice, error = get_stylist_advice(
-                    api_key, st.session_state["result_fabric"]
-                )
+                if use_demo:
+                    advice = DEMO_STYLIST_ADVICE[chosen]
+                    error = None
+                else:
+                    advice, error = get_stylist_advice(
+                        api_key, st.session_state["result_fabric"]
+                    )
             if error:
                 st.error(error)
             else:
