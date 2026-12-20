@@ -167,7 +167,7 @@ st.set_page_config(
 #     Ink            #1C1917   primary text
 #     Ink soft       #57534E   secondary text
 #     Muted          #78716C   tertiary text
-#     Oxblood        #6B1E2E   primary accent (Sabyasachi burgundy)
+#     Oxblood        #6B1E2E   primary accent
 #     Oxblood hover  #8B2438
 #     Champagne      #B8935A   gold accent
 #     Gold soft      #D4B98A
@@ -206,13 +206,12 @@ st.markdown(
           -moz-osx-font-smoothing: grayscale;
       }
       .stApp { background: var(--bg); }
-      header[data-testid="stHeader"] { background: transparent; }
       .stApp, .stApp p, .stApp li { color: var(--ink); }
-      #MainMenu, footer { visibility: hidden; }
+      footer { visibility: hidden; }
       .block-container {
           padding-top: 2rem;
           padding-bottom: 3rem;
-          max-width: 1200px;
+          max-width: 1120px;
       }
       [data-testid="stCaptionContainer"],
       [data-testid="stCaptionContainer"] p {
@@ -222,6 +221,90 @@ st.markdown(
           font-weight: 400;
           letter-spacing: 0.01em;
       }
+
+      /* ---------- Header + Toolbar (force visible) ---------- */
+      header[data-testid="stHeader"] {
+          background: var(--bg) !important;
+          border-bottom: 1px solid transparent;
+      }
+
+      [data-testid="stToolbar"] {
+          visibility: visible !important;
+          opacity: 1 !important;
+          right: 0.75rem !important;
+          top: 0.5rem !important;
+          display: flex !important;
+          background: transparent !important;
+      }
+
+      /* Toolbar buttons (Share, Edit, Deploy, etc.) */
+      [data-testid="stToolbar"] button,
+      [data-testid="stToolbar"] [role="button"],
+      [data-testid="baseButton-header"],
+      [data-testid="baseButton-headerNoPadding"],
+      [data-testid="stAppDeployButton"],
+      [data-testid="manage-app-button"] {
+          visibility: visible !important;
+          opacity: 1 !important;
+          color: var(--ink) !important;
+          background: transparent !important;
+          border: 1px solid transparent !important;
+          border-radius: 6px !important;
+          transition: background 0.18s ease, border-color 0.18s ease;
+      }
+
+      [data-testid="stToolbar"] button:hover,
+      [data-testid="baseButton-header"]:hover,
+      [data-testid="baseButton-headerNoPadding"]:hover,
+      [data-testid="stAppDeployButton"]:hover,
+      [data-testid="manage-app-button"]:hover {
+          background: var(--bg-soft) !important;
+          border-color: var(--border) !important;
+          color: var(--ink) !important;
+      }
+
+      /* Icons inside toolbar buttons — override default light icons */
+      [data-testid="stToolbar"] svg,
+      [data-testid="stToolbar"] svg path,
+      [data-testid="stToolbar"] [data-testid="stIconMaterial"],
+      [data-testid="stAppDeployButton"] svg,
+      [data-testid="stAppDeployButton"] svg path {
+          color: var(--ink) !important;
+          fill: var(--ink) !important;
+          stroke: var(--ink) !important;
+          visibility: visible !important;
+          opacity: 1 !important;
+      }
+
+      /* Toolbar button labels ("Share", "Edit", "Deploy") */
+      [data-testid="stToolbar"] p,
+      [data-testid="stToolbar"] span,
+      [data-testid="stAppDeployButton"] p,
+      [data-testid="stAppDeployButton"] span {
+          color: var(--ink) !important;
+          visibility: visible !important;
+          opacity: 1 !important;
+          font-family: 'Inter', sans-serif !important;
+          font-size: 0.82rem !important;
+          font-weight: 500 !important;
+      }
+
+      /* Status / running-progress widget */
+      [data-testid="stStatusWidget"] {
+          visibility: visible !important;
+          opacity: 1 !important;
+          color: var(--ink) !important;
+          background: transparent !important;
+      }
+      [data-testid="stStatusWidget"] * {
+          color: var(--ink) !important;
+          fill: var(--ink) !important;
+          visibility: visible !important;
+          opacity: 1 !important;
+      }
+
+      /* Keep the hamburger hidden */
+      #MainMenu { visibility: hidden; }
 
       /* ---------- HERO ---------- */
       .hero {
@@ -331,13 +414,6 @@ st.markdown(
           color: var(--ink-soft);
           margin: 0 0 0.3rem;
       }
-
-      /* Equal-height top row */
-      [data-testid="stColumn"] > [data-testid="stVerticalBlock"] { height: 100%; }
-      [data-testid="stElementContainer"]:has(> div[class*="st-key-panel_"]),
-      [data-testid="stLayoutWrapper"]:has(> div[class*="st-key-panel_"]) { height: 100%; }
-      div[class*="st-key-panel_fabric"],
-      div[class*="st-key-panel_design"] { height: 100%; }
 
       /* ---------- IMAGES ---------- */
       [data-testid="stImage"] img {
@@ -544,10 +620,13 @@ st.markdown(
           font-weight: 300;
       }
 
-      /* ---------- PREVIEW FRAMES ---------- */
+      /* ---------- PREVIEW FRAMES (centered editorial size) ---------- */
       div[class*="st-key-fabric_preview"],
       div[class*="st-key-design_preview"] {
           margin-top: 1.2rem;
+          max-width: 400px;
+          margin-left: auto;
+          margin-right: auto;
       }
       div[class*="st-key-fabric_preview"] [data-testid="stImage"] img,
       div[class*="st-key-design_preview"] [data-testid="stImage"] img {
@@ -555,6 +634,7 @@ st.markdown(
           width: 100% !important;
           aspect-ratio: 4 / 5;
           object-fit: cover;
+          border: 1px solid var(--border);
       }
       .preview-bar {
           padding: 1rem 0 0;
@@ -674,6 +754,8 @@ st.markdown(
       @media (max-width: 820px) {
           .hero { padding: 1.6rem 0 2rem; }
           .hero h1 { font-size: 2.4rem; }
+          div[class*="st-key-fabric_preview"],
+          div[class*="st-key-design_preview"] { max-width: 100%; }
       }
     </style>
     """,
@@ -742,93 +824,93 @@ use_gemini = False
 use_demo = True  # cached previews; live Gemini when quota available
 
 # ---------------------------------------------------------------------------
-# Step 1 & 2: fabric gallery + dress template
+# Step 1 & 2: fabric gallery + dress template (stacked vertically)
 # ---------------------------------------------------------------------------
 if "selected_fabric" not in st.session_state:
     st.session_state["selected_fabric"] = next(iter(SAMPLE_FABRICS))
 if "selected_design" not in st.session_state:
     st.session_state["selected_design"] = next(iter(DRESS_TEMPLATES))
 
-left, right = st.columns([1.25, 1], gap="large")
+# ── Step 1: Fabric ─────────────────────────────────────────────────────────
+with st.container(border=True, key="panel_fabric"):
+    section_head("Step 1", "Choose your fabric", "Tap a swatch to select it.")
 
-with left:
-    with st.container(border=True, key="panel_fabric"):
-        section_head("Step 1", "Choose your fabric", "Tap a swatch to select it.")
+    gallery = st.columns(len(SAMPLE_FABRICS))
+    for col, (name, (filename, tagline)) in zip(gallery, SAMPLE_FABRICS.items()):
+        with col:
+            thumb = load_image(FABRIC_DIR / filename, max_side=420)
+            st.image(thumb, use_container_width=True)
+            is_selected = st.session_state["selected_fabric"] == name
+            label = f"✓ {name}" if is_selected else name
+            if is_selected:
+                st.markdown('<span class="sel-marker"></span>', unsafe_allow_html=True)
+            if st.button(label, key=f"fabric_{name}", use_container_width=True):
+                st.session_state["selected_fabric"] = name
+                st.rerun()
+            st.caption(tidy_tagline(tagline))
 
-        gallery = st.columns(len(SAMPLE_FABRICS))
-        for col, (name, (filename, tagline)) in zip(gallery, SAMPLE_FABRICS.items()):
-            with col:
-                thumb = load_image(FABRIC_DIR / filename, max_side=420)
-                st.image(thumb, use_container_width=True)
-                is_selected = st.session_state["selected_fabric"] == name
-                label = f"✓ {name}" if is_selected else name
-                if is_selected:
-                    st.markdown('<span class="sel-marker"></span>', unsafe_allow_html=True)
-                if st.button(label, key=f"fabric_{name}", use_container_width=True):
-                    st.session_state["selected_fabric"] = name
-                    st.rerun()
-                st.caption(tidy_tagline(tagline))
+    chosen = st.session_state["selected_fabric"]
+    fabric_image = load_image(FABRIC_DIR / SAMPLE_FABRICS[chosen][0])
 
-        chosen = st.session_state["selected_fabric"]
-        fabric_image = load_image(FABRIC_DIR / SAMPLE_FABRICS[chosen][0])
-
-        with st.container(key="fabric_preview"):
-            st.image(fabric_image, use_container_width=True)
-            st.markdown(
-                f"""
-                <div class="preview-bar">
-                  <div>
-                    <div class="preview-label">Selected Fabric</div>
-                    <div class="preview-name">{chosen}</div>
-                  </div>
-                  <span class="preview-tag">{tidy_tagline(SAMPLE_FABRICS[chosen][1])}</span>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-with right:
-    with st.container(border=True, key="panel_design"):
-        section_head("Step 2", "Dress design",
-                     "Your fabric will be stitched into this silhouette.")
-
-        design_cols = st.columns(len(DRESS_TEMPLATES))
-        for col, (name, filename) in zip(design_cols, DRESS_TEMPLATES.items()):
-            with col:
-                thumb = load_image(TEMPLATE_DIR / filename, max_side=420)
-                st.image(thumb, use_container_width=True)
-                is_selected = st.session_state["selected_design"] == name
-                label = f"✓ {name}" if is_selected else name
-                if is_selected:
-                    st.markdown('<span class="sel-marker"></span>', unsafe_allow_html=True)
-                if st.button(label, key=f"design_{name}", use_container_width=True):
-                    st.session_state["selected_design"] = name
-                    st.rerun()
-
-        design_name = st.session_state["selected_design"]
-        template_image = load_image(TEMPLATE_DIR / DRESS_TEMPLATES[design_name])
-
-        with st.container(key="design_preview"):
-            st.image(template_image, use_container_width=True)
-            st.markdown(
-                f"""
-                <div class="preview-bar">
-                  <div>
-                    <div class="preview-label">Selected Silhouette</div>
-                    <div class="preview-name">{design_name}</div>
-                  </div>
-                  <span class="preview-tag">Bespoke Cut</span>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
+    with st.container(key="fabric_preview"):
+        st.image(fabric_image, use_container_width=True)
         st.markdown(
-            '<div class="tailor-promise"><b>Tailor\'s promise:</b> your fabric\'s '
-            'colours, motifs and border are preserved and draped naturally over '
-            'the bodice, sleeves and skirt of your chosen design.</div>',
+            f"""
+            <div class="preview-bar">
+              <div>
+                <div class="preview-label">Selected Fabric</div>
+                <div class="preview-name">{chosen}</div>
+              </div>
+              <span class="preview-tag">{tidy_tagline(SAMPLE_FABRICS[chosen][1])}</span>
+            </div>
+            """,
             unsafe_allow_html=True,
         )
+
+spacer(1.2)
+
+# ── Step 2: Dress design ───────────────────────────────────────────────────
+with st.container(border=True, key="panel_design"):
+    section_head("Step 2", "Dress design",
+                 "Your fabric will be stitched into this silhouette.")
+
+    design_cols = st.columns(len(DRESS_TEMPLATES))
+    for col, (name, filename) in zip(design_cols, DRESS_TEMPLATES.items()):
+        with col:
+            thumb = load_image(TEMPLATE_DIR / filename, max_side=420)
+            st.image(thumb, use_container_width=True)
+            is_selected = st.session_state["selected_design"] == name
+            label = f"✓ {name}" if is_selected else name
+            if is_selected:
+                st.markdown('<span class="sel-marker"></span>', unsafe_allow_html=True)
+            if st.button(label, key=f"design_{name}", use_container_width=True):
+                st.session_state["selected_design"] = name
+                st.rerun()
+
+    design_name = st.session_state["selected_design"]
+    template_image = load_image(TEMPLATE_DIR / DRESS_TEMPLATES[design_name])
+
+    with st.container(key="design_preview"):
+        st.image(template_image, use_container_width=True)
+        st.markdown(
+            f"""
+            <div class="preview-bar">
+              <div>
+                <div class="preview-label">Selected Silhouette</div>
+                <div class="preview-name">{design_name}</div>
+              </div>
+              <span class="preview-tag">Bespoke Cut</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    st.markdown(
+        '<div class="tailor-promise"><b>Tailor\'s promise:</b> your fabric\'s '
+        'colours, motifs and border are preserved and draped naturally over '
+        'the bodice, sleeves and skirt of your chosen design.</div>',
+        unsafe_allow_html=True,
+    )
 
 # ---------------------------------------------------------------------------
 # Step 3: AI transformation
