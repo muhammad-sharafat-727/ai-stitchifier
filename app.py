@@ -9,7 +9,6 @@ Deploy:       Streamlit Community Cloud (set GEMINI_API_KEY in Secrets)
 """
 
 import os
-import re
 from pathlib import Path
 
 import streamlit as st
@@ -127,11 +126,12 @@ def _saved_api_key():
     return _saved_secret("GEMINI_API_KEY")
 
 
-def section_head(step, title, hint=""):
+def section_head(step, title, hint="", center=False):
     """Consistent heading block used by every step."""
     hint_html = f"<p>{hint}</p>" if hint else ""
+    cls = "section-head center" if center else "section-head"
     st.markdown(
-        f'<div class="section-head"><span class="step">{step}</span>'
+        f'<div class="{cls}"><span class="step">{step}</span>'
         f"<h3>{title}</h3>{hint_html}</div>",
         unsafe_allow_html=True,
     )
@@ -146,45 +146,6 @@ def spacer(rem):
     st.markdown(f"<div style='height:{rem}rem'></div>", unsafe_allow_html=True)
 
 
-# ---- Visual-only helpers (UI styling, no business logic) -------------------
-def _key_class(key):
-    """Streamlit turns a widget key into the CSS class 'st-key-<key>'.
-    Any character that is not a letter, digit, _ or - becomes '-'."""
-    return "st-key-" + re.sub(r"[^a-zA-Z0-9_-]", "-", key)
-
-
-def _selection_css(fabric_name, design_name):
-    """Builds CSS that makes the currently selected swatch/silhouette
-    unmistakable (plum + gold button, gold-framed thumbnail, small lift)."""
-    out = []
-    for panel, prefix, name in (
-        ("panel_fabric", "fabric_", fabric_name),
-        ("panel_design", "design_", design_name),
-    ):
-        cls = _key_class(prefix + name)
-        out.append(
-            f"""
-            .{cls} button {{
-                background: linear-gradient(135deg, #23172B 0%, #3B2646 100%) !important;
-                color: #F3E4C3 !important;
-                border: 1px solid #B08D57 !important;
-                box-shadow: 0 12px 24px -12px rgba(35,23,43,.75),
-                            inset 0 0 0 1px rgba(176,141,87,.45) !important;
-                transform: translateY(-2px);
-            }}
-            .{cls} button p {{ color: #F3E4C3 !important; font-weight: 600; }}
-            div[class*="st-key-{panel}"] [data-testid="stHorizontalBlock"]
-              > [data-testid="stColumn"]:has(.{cls}) [data-testid="stImage"] img {{
-                border: 2px solid #B08D57 !important;
-                box-shadow: 0 0 0 3px rgba(176,141,87,.18),
-                            0 16px 28px -14px rgba(35,23,43,.45);
-                transform: translateY(-2px);
-            }}
-            """
-        )
-    return "<style>" + "".join(out) + "</style>"
-
-
 # ---------------------------------------------------------------------------
 # Page setup
 # ---------------------------------------------------------------------------
@@ -196,438 +157,523 @@ st.set_page_config(
 )
 
 # ---------------------------------------------------------------------------
-# Couture Atelier theme (all styling lives in this single file)
-#   Alabaster   #F8F6F2  canvas (with grain + soft ambient glow)
-#   Porcelain   #FFFFFF  surfaces, hairline #E5DFD5
-#   Aubergine   #23172B  primary ink / buttons
-#   Atelier     #1E1425  sidebar drawer
-#   Champagne   #B08D57  gold accent (soft: #D9C49B)
-#   Sand        #EFECE6  secondary surface
-#   Stone       #7C7482  secondary text
-# Type: Cormorant Garamond (display) + Plus Jakarta Sans (interface)
+# EDITORIAL ATELIER THEME — single-file CSS
+#
+#   Palette
+#     Ivory canvas   #FAF7F2   warm paper base
+#     Porcelain      #FFFFFF   panels + surfaces
+#     Hairline       #E7DFD3   borders, dividers
+#     Soft cream     #F3EDE4   subtle fills, tags
+#     Ink            #1C1917   primary text
+#     Ink soft       #57534E   secondary text
+#     Muted          #78716C   tertiary text
+#     Oxblood        #6B1E2E   primary accent (Sabyasachi burgundy)
+#     Oxblood hover  #8B2438
+#     Champagne      #B8935A   gold accent
+#     Gold soft      #D4B98A
+#     Sidebar        #1A1614   deep warm charcoal
+#
+#   Type
+#     Display  Playfair Display  (editorial serif)
+#     UI       Inter             (clean sans)
 # ---------------------------------------------------------------------------
 st.markdown(
     """
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+      @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Inter:wght@300;400;500;600;700&display=swap');
 
       :root {
-          --alabaster: #F8F6F2;  --porcelain: #FFFFFF;
-          --aubergine: #23172B;  --plum: #3B2646;     --atelier: #1E1425;
-          --gold: #B08D57;       --gold-soft: #D9C49B; --gold-deep: #94733F;
-          --sand: #EFECE6;       --hairline: #E5DFD5; --stone: #7C7482;
-          --shadow: 0 12px 32px -12px rgba(34, 24, 38, 0.08);
-          --shadow-lg: 0 28px 60px -30px rgba(34, 24, 38, 0.35);
-          --ease: cubic-bezier(.22,.61,.36,1);
+          --bg: #FAF7F2;
+          --bg-soft: #F3EDE4;
+          --surface: #FFFFFF;
+          --border: #E7DFD3;
+          --ink: #1C1917;
+          --ink-soft: #57534E;
+          --muted: #78716C;
+          --accent: #6B1E2E;
+          --accent-hover: #8B2438;
+          --gold: #B8935A;
+          --gold-soft: #D4B98A;
+          --sidebar-bg: #1A1614;
+          --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.04), 0 4px 16px rgba(28, 25, 23, 0.05);
+          --shadow-md: 0 2px 4px rgba(28, 25, 23, 0.05), 0 12px 32px rgba(28, 25, 23, 0.08);
       }
 
-      /* ---------- Base canvas: ivory + ambient glow + micro-grain ---------- */
-      html, body, [class*="css"] { font-family: 'Plus Jakarta Sans', sans-serif; }
-      .stApp {
-          background-color: var(--alabaster);
-          background-image:
-            radial-gradient(900px 500px at 10% -5%, rgba(176,141,87,.10), transparent 60%),
-            radial-gradient(800px 500px at 100% 0%, rgba(59,38,70,.07), transparent 60%),
-            url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.28  0 0 0 0 0.2  0 0 0 .05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-          background-attachment: fixed;
+      /* ---------- Base ---------- */
+      html, body, [class*="css"] {
+          font-family: 'Inter', sans-serif;
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
       }
+      .stApp { background: var(--bg); }
       header[data-testid="stHeader"] { background: transparent; }
-      .stApp, .stApp [data-testid="stMarkdownContainer"] p,
-      .stApp [data-testid="stMarkdownContainer"] li { color: var(--aubergine); }
+      .stApp, .stApp p, .stApp li { color: var(--ink); }
+      #MainMenu, footer { visibility: hidden; }
+      .block-container {
+          padding-top: 2rem;
+          padding-bottom: 3rem;
+          max-width: 1200px;
+      }
       [data-testid="stCaptionContainer"],
       [data-testid="stCaptionContainer"] p {
-          color: var(--stone) !important; font-size: .76rem; text-align: center;
-          letter-spacing: .01em;
-      }
-      #MainMenu, footer { visibility: hidden; }
-      .block-container { padding-top: 1.6rem; max-width: 1240px; }
-
-      /* ---------- Headings ---------- */
-      h2, h3 {
-          font-family: 'Cormorant Garamond', serif !important;
-          color: var(--aubergine) !important; font-weight: 600 !important;
-          letter-spacing: -.005em;
-      }
-      .section-head { margin: 0 0 1.2rem; text-align: left; }
-      .section-head .step {
-          display: inline-flex; align-items: center; gap: .55rem;
-          font-size: .68rem; font-weight: 600; letter-spacing: .22em;
-          text-transform: uppercase; color: var(--gold); margin-bottom: .45rem;
-      }
-      .section-head .step::before {
-          content: ""; width: 26px; height: 1px; background: var(--gold);
-      }
-      .section-head h3 { margin: 0; padding: 0; font-size: 2rem; line-height: 1.1; }
-      .section-head p { margin: .4rem 0 0; color: var(--stone); font-size: .9rem; font-weight: 300; }
-
-      /* ---------- Editorial Runway Header ---------- */
-      .hero {
-          position: relative; overflow: hidden;
-          background:
-            radial-gradient(700px 320px at 85% 0%, rgba(176,141,87,.22), transparent 65%),
-            linear-gradient(135deg, #23172B 0%, #2D1D37 55%, #1E1425 100%);
-          color: #F6F1EA; border-radius: 4px; padding: 3.2rem 3.2rem 2.4rem;
-          margin-bottom: 1.2rem; box-shadow: var(--shadow-lg);
+          color: var(--muted) !important;
+          font-size: 0.75rem;
           text-align: center;
+          font-weight: 400;
+          letter-spacing: 0.01em;
       }
-      /* gold filigree top accent */
-      .hero::before {
-          content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
-          background: linear-gradient(90deg, transparent, var(--gold) 20%, #E6D2A6 50%, var(--gold) 80%, transparent);
+
+      /* ---------- HERO ---------- */
+      .hero {
+          text-align: center;
+          padding: 2rem 0 3rem;
+          border-bottom: 1px solid var(--border);
+          margin-bottom: 2.5rem;
       }
-      .hero::after {
-          content: "◆"; position: absolute; top: -.72rem; left: 50%;
-          transform: translateX(-50%); color: var(--gold); font-size: 1.1rem;
-          background: #23172B; padding: 0 .6rem; line-height: 1.4rem;
+      .hero-rule {
+          width: 40px;
+          height: 1px;
+          background: var(--gold);
+          margin: 0 auto 1.6rem;
       }
-      .hero .badge {
-          display: inline-block; font-size: .68rem; font-weight: 600;
-          letter-spacing: .32em; color: #E6D2A6;
-          border: 1px solid rgba(217,196,155,.5); border-radius: 999px;
-          padding: .5rem 1.3rem; background: rgba(176,141,87,.10);
+      .hero-eyebrow {
+          font-size: 0.68rem;
+          font-weight: 600;
+          letter-spacing: 0.28em;
+          text-transform: uppercase;
+          color: var(--gold);
+          margin-bottom: 1.2rem;
       }
       .hero h1 {
-          margin: 1.3rem auto 0; padding: 0; color: #FFFFFF; max-width: 860px;
-          font-family: 'Cormorant Garamond', serif; font-weight: 600;
-          font-size: clamp(2.7rem, 5.6vw, 4.6rem); line-height: 1.02;
-          letter-spacing: -.015em;
+          font-family: 'Playfair Display', serif;
+          font-size: clamp(2.6rem, 5vw, 4.2rem);
+          font-weight: 500;
+          line-height: 1.08;
+          color: var(--ink);
+          margin: 0 auto 1.4rem;
+          max-width: 820px;
+          letter-spacing: -0.02em;
       }
-      .hero h1 em { font-style: italic; color: #E6D2A6; font-weight: 500; }
-      .hero p.lead {
-          margin: 1.2rem auto 0; max-width: 600px; color: #D9CFE0;
-          font-weight: 300; font-size: 1.02rem; line-height: 1.7;
+      .hero h1 em {
+          font-style: italic;
+          color: var(--accent);
+          font-weight: 400;
       }
-      .pillars {
-          display: grid; grid-template-columns: repeat(3, 1fr);
-          margin-top: 2.4rem; padding: 1.2rem 0;
-          background: rgba(255,255,255,.04);
-          border: 1px solid rgba(217,196,155,.22); border-radius: 6px;
-          backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-      }
-      .pillar { padding: .2rem 1.4rem; border-right: 1px solid rgba(217,196,155,.25); text-align: center; }
-      .pillar:last-child { border-right: none; }
-      .pillar .ico { color: var(--gold); font-size: .9rem; letter-spacing: .3em; }
-      .pillar b { display: block; margin-top: .35rem; color: #FFFFFF; font-weight: 600; font-size: .95rem; }
-      .pillar span { color: #B9ACC2; font-size: .8rem; font-weight: 300; line-height: 1.5; display: block; margin-top: .2rem; }
-      @media (max-width: 820px) {
-          .hero { padding: 2.4rem 1.3rem 1.6rem; }
-          .pillars { grid-template-columns: 1fr; }
-          .pillar { border-right: none; border-bottom: 1px solid rgba(217,196,155,.25); padding: .9rem 1rem; }
-          .pillar:last-child { border-bottom: none; }
+      .hero-lead {
+          font-size: 1.05rem;
+          color: var(--ink-soft);
+          max-width: 580px;
+          margin: 0 auto;
+          line-height: 1.7;
+          font-weight: 400;
       }
 
-      /* ---------- Stepper timeline ---------- */
-      .steps {
-          display: grid; grid-template-columns: repeat(4, 1fr);
-          background: var(--porcelain); border: 1px solid var(--hairline);
-          border-radius: 6px; margin: 0 0 1.8rem; box-shadow: var(--shadow);
+      /* ---------- SECTION HEADS ---------- */
+      .section-head { margin-bottom: 1.4rem; }
+      .section-head.center { text-align: center; }
+      .section-head .step {
+          font-size: 0.62rem;
+          font-weight: 700;
+          letter-spacing: 0.22em;
+          text-transform: uppercase;
+          color: var(--gold);
+          display: block;
+          margin-bottom: 0.45rem;
       }
-      .step-pill {
-          position: relative; text-align: center; padding: 1.3rem .8rem 1.2rem;
+      .section-head h3 {
+          font-family: 'Playfair Display', serif;
+          font-size: 1.7rem;
+          font-weight: 500;
+          color: var(--ink);
+          margin: 0 0 0.35rem;
+          letter-spacing: -0.01em;
+          line-height: 1.2;
       }
-      .step-pill .num {
-          position: relative; z-index: 2; margin: 0 auto .6rem;
-          width: 34px; height: 34px; border-radius: 50%;
-          display: grid; place-items: center; color: #fff;
-          background: linear-gradient(145deg, #C9A86C, #A8844F);
-          box-shadow: 0 0 0 4px #fff, 0 0 0 5px var(--gold-soft);
-          font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; font-weight: 700;
-      }
-      /* connecting hairline track */
-      .step-pill:not(:last-child)::after {
-          content: ""; position: absolute; z-index: 1; height: 1px;
-          top: calc(1.3rem + 17px); left: calc(50% + 26px); width: calc(100% - 52px);
-          background: linear-gradient(90deg, var(--gold), var(--gold-soft));
-      }
-      .step-pill b { display: block; color: var(--aubergine); font-size: .9rem; font-weight: 600; }
-      .step-pill span { color: var(--stone); font-size: .76rem; font-weight: 300; }
-      @media (max-width: 820px) {
-          .steps { grid-template-columns: 1fr 1fr; }
-          .step-pill:not(:last-child)::after { display: none; }
+      .section-head p {
+          font-size: 0.88rem;
+          color: var(--muted);
+          margin: 0;
+          line-height: 1.55;
       }
 
-      /* ---------- Panels ---------- */
-      div[class*="st-key-panel_"], div[class*="st-key-stylist"] {
-          background: var(--porcelain) !important; border: 1px solid var(--hairline) !important;
-          border-radius: 8px !important; padding: 1.6rem !important;
-          box-shadow: var(--shadow); box-sizing: border-box; position: relative;
+      /* ---------- PANELS ---------- */
+      div[class*="st-key-panel_"] {
+          background: var(--surface) !important;
+          border: 1px solid var(--border) !important;
+          border-radius: 12px !important;
+          padding: 1.6rem !important;
+          box-shadow: var(--shadow-sm) !important;
+          box-sizing: border-box;
       }
 
-      /* Step 1 and Step 2 panels stretch to the same height */
+      /* Stylist dossier */
+      div[class*="st-key-stylist_box"] {
+          background: var(--surface) !important;
+          border: 1px solid var(--border) !important;
+          border-left: 3px solid var(--gold) !important;
+          border-radius: 6px !important;
+          padding: 1.8rem 2rem !important;
+          box-shadow: var(--shadow-sm) !important;
+      }
+      div[class*="st-key-stylist_box"] h3 {
+          font-family: 'Inter', sans-serif !important;
+          font-size: 0.68rem !important;
+          font-weight: 700 !important;
+          letter-spacing: 0.16em;
+          text-transform: uppercase;
+          color: var(--gold) !important;
+          margin: 1.6rem 0 0.5rem !important;
+      }
+      div[class*="st-key-stylist_box"] h3:first-child { margin-top: 0 !important; }
+      div[class*="st-key-stylist_box"] p {
+          font-size: 0.9rem;
+          line-height: 1.7;
+          color: var(--ink-soft);
+          margin: 0 0 0.3rem;
+      }
+
+      /* Equal-height top row */
       [data-testid="stColumn"] > [data-testid="stVerticalBlock"] { height: 100%; }
       [data-testid="stElementContainer"]:has(> div[class*="st-key-panel_"]),
       [data-testid="stLayoutWrapper"]:has(> div[class*="st-key-panel_"]) { height: 100%; }
-      div[class*="st-key-panel_fabric"], div[class*="st-key-panel_design"] { height: 100%; }
+      div[class*="st-key-panel_fabric"],
+      div[class*="st-key-panel_design"] { height: 100%; }
 
-      /* ---------- Images ---------- */
+      /* ---------- IMAGES ---------- */
       [data-testid="stImage"] img {
-          border-radius: 4px; border: 1px solid var(--hairline);
-          transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s var(--ease);
+          border-radius: 6px;
       }
-      [data-testid="stImageCaption"] {
-          text-align: center; color: var(--stone); font-weight: 400;
-          font-size: .78rem; padding-top: .5rem; letter-spacing: .02em;
-      }
-      /* Thumbnails: identical portrait frames */
       div[class*="st-key-panel_"] [data-testid="stHorizontalBlock"] [data-testid="stImage"] img {
-          width: 100% !important; height: auto !important;
-          aspect-ratio: 3 / 4; object-fit: cover;
+          width: 100% !important;
+          height: auto !important;
+          aspect-ratio: 3 / 4;
+          object-fit: cover;
+          border: 1px solid var(--border);
+      }
+      div[class*="st-key-panel_result"] [data-testid="stImage"] img {
+          width: 100% !important;
+          height: auto !important;
+          aspect-ratio: 4 / 5;
+          object-fit: contain;
+          background: var(--bg-soft);
+          border: 1px solid var(--border);
       }
 
-      /* ---------- Atelier Inspection Frame (main preview stage) ---------- */
-      div[class*="st-key-frame_"] {
-          background: var(--sand); border: 1px solid var(--hairline);
-          border-radius: 6px; padding: .8rem .8rem 0; margin-top: .6rem;
-          box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 5px var(--gold-soft);
-          overflow: hidden;
+      /* ---------- SELECTED STATE ---------- */
+      .sel-marker { display: none; }
+      [data-testid="stColumn"]:has(.sel-marker) button {
+          background: var(--accent) !important;
+          color: #FFFFFF !important;
+          border-color: var(--accent) !important;
+          font-weight: 600 !important;
       }
-      div[class*="st-key-frame_"] [data-testid="stImage"] img {
-          width: 100% !important; height: 440px !important;
-          border: none; border-radius: 2px; background: #FAF8F5;
+      [data-testid="stColumn"]:has(.sel-marker) button p {
+          color: #FFFFFF !important;
+          font-weight: 600 !important;
       }
-      div[class*="st-key-frame_fabric"] [data-testid="stImage"] img { object-fit: cover; }
-      div[class*="st-key-frame_design"] [data-testid="stImage"] img { object-fit: contain; }
-      .caption-bar {
-          display: flex; align-items: center; justify-content: space-between; gap: .8rem;
-          margin: .4rem -.8rem 0; padding: .85rem 1.1rem;
-          background: linear-gradient(135deg, #23172B, #3B2646); color: #F6F1EA;
+      [data-testid="stColumn"]:has(.sel-marker) button:hover {
+          background: var(--accent-hover) !important;
+          border-color: var(--accent-hover) !important;
       }
-      .caption-bar .cb-title {
-          font-family: 'Cormorant Garamond', serif; font-size: 1.25rem; font-weight: 600; color: #fff; line-height: 1.1;
-      }
-      .caption-bar .cb-sub { font-size: .72rem; color: #CFC3D8; font-weight: 300; margin-top: .15rem; }
-      .caption-bar .cb-tag {
-          flex: 0 0 auto; font-size: .62rem; font-weight: 600; letter-spacing: .18em;
-          text-transform: uppercase; color: #E6D2A6;
-          border: 1px solid rgba(217,196,155,.55); border-radius: 999px; padding: .3rem .75rem;
-      }
-      .promise {
-          margin-top: 1rem; padding: .9rem 1.1rem; border-left: 2px solid var(--gold);
-          background: linear-gradient(90deg, rgba(176,141,87,.10), transparent);
-          font-size: .86rem; line-height: 1.65; color: #4A3B52; font-weight: 300;
-      }
-      .promise b { color: var(--aubergine); font-weight: 600; letter-spacing: .02em; }
 
-      /* ---------- Buttons ---------- */
+      /* ---------- BUTTONS ---------- */
       div.stButton > button {
-          min-height: 3.2rem; padding: .45rem .6rem; line-height: 1.25;
-          border-radius: 6px; font-weight: 500; font-size: .8rem;
-          border: 1px solid var(--hairline); color: var(--aubergine); background: var(--porcelain);
-          transition: all .25s var(--ease);
+          min-height: 3rem;
+          padding: 0.4rem 0.6rem;
+          line-height: 1.25;
+          border-radius: 8px;
+          font-family: 'Inter', sans-serif;
+          font-weight: 500;
+          font-size: 0.82rem;
+          border: 1px solid var(--border);
+          color: var(--ink);
+          background: var(--surface);
+          transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
       }
       div.stButton > button p { text-align: center; margin: 0; }
       div.stButton > button:hover {
-          border-color: var(--gold); color: var(--aubergine); background: #FBF8F2;
+          border-color: var(--accent);
+          color: var(--accent);
+          background: var(--surface);
+      }
+      div.stButton > button:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
+      }
+
+      /* Primary CTA — solid oxblood, centered, tactile */
+      .stButton:has(button[kind="primary"]) {
+          display: flex;
+          justify-content: center;
+      }
+      div.stButton > button[kind="primary"],
+      div.stButton > button[data-testid="baseButton-primary"] {
+          width: 100% !important;
+          max-width: 480px !important;
+          min-height: 3.8rem;
+          padding: 1rem 2rem;
+          background: var(--accent);
+          border: 1px solid var(--accent);
+          color: #FFFFFF;
+          font-family: 'Playfair Display', serif;
+          font-size: 1.22rem;
+          font-weight: 500;
+          letter-spacing: 0.02em;
+          box-shadow: 0 8px 24px rgba(107, 30, 46, 0.18);
+          transition: all 0.25s ease;
+      }
+      div.stButton > button[kind="primary"] p,
+      div.stButton > button[data-testid="baseButton-primary"] p {
+          color: #FFFFFF !important;
+          font-family: 'Playfair Display', serif;
+          font-weight: 500;
+      }
+      div.stButton > button[kind="primary"]:hover,
+      div.stButton > button[data-testid="baseButton-primary"]:hover {
+          background: var(--accent-hover);
+          border-color: var(--accent-hover);
+          color: #FFFFFF;
           transform: translateY(-1px);
+          box-shadow: 0 12px 28px rgba(107, 30, 46, 0.26);
       }
-      div.stButton > button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
-      /* Primary CTA: dark plum-to-charcoal, gold shimmer border on hover */
-      div.stButton > button[kind="primary"] {
-          position: relative; overflow: hidden; width: 100%; min-height: 3.9rem;
-          padding: 1rem 2rem; border-radius: 4px;
-          background: linear-gradient(135deg, #2D1D37 0%, #23172B 50%, #1A1A1F 100%);
-          border: 1px solid rgba(176,141,87,.55); color: #F6E9CC;
-          font-family: 'Cormorant Garamond', serif; font-size: 1.45rem; font-weight: 600;
-          letter-spacing: .04em;
-          box-shadow: 0 18px 34px -16px rgba(35,23,43,.85), inset 0 1px 0 rgba(255,255,255,.08);
-          transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s var(--ease);
-      }
-      div.stButton > button[kind="primary"] p { color: #F6E9CC !important; font-size: 1.45rem; }
-      div.stButton > button[kind="primary"]::after {
-          content: ""; position: absolute; top: 0; left: -80%; width: 50%; height: 100%;
-          background: linear-gradient(100deg, transparent, rgba(230,210,166,.35), transparent);
-          transform: skewX(-20deg); transition: left .7s var(--ease);
-      }
-      div.stButton > button[kind="primary"]:hover {
-          transform: translateY(-3px); border-color: #E6D2A6;
-          background: linear-gradient(135deg, #3B2646 0%, #23172B 55%, #1A1A1F 100%);
-          box-shadow: 0 26px 44px -18px rgba(35,23,43,.9), 0 0 0 1px rgba(230,210,166,.5),
-                      0 0 24px -4px rgba(176,141,87,.45);
-      }
-      div.stButton > button[kind="primary"]:hover::after { left: 130%; }
-
-      /* Download button: elevated champagne gold */
+      /* Download button — champagne gold */
       div.stDownloadButton > button {
-          width: 100%; min-height: 3.4rem; border-radius: 4px; font-weight: 600;
-          letter-spacing: .06em; text-transform: uppercase; font-size: .8rem;
-          background: linear-gradient(135deg, #C9A86C 0%, #B08D57 50%, #94733F 100%);
-          border: 1px solid #94733F; color: #FFFFFF;
-          box-shadow: 0 16px 28px -16px rgba(148,115,63,.9), inset 0 1px 0 rgba(255,255,255,.35);
-          transition: all .3s var(--ease);
+          width: 100%;
+          min-height: 3.2rem;
+          border-radius: 8px;
+          font-family: 'Inter', sans-serif;
+          font-weight: 600;
+          font-size: 0.82rem;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          background: var(--gold);
+          border: 1px solid var(--gold);
+          color: #FFFFFF;
+          transition: all 0.2s ease;
       }
-      div.stDownloadButton > button p { color: #FFFFFF !important; }
       div.stDownloadButton > button:hover {
-          transform: translateY(-2px); border-color: #7A5F33; color: #fff;
-          box-shadow: 0 22px 34px -16px rgba(148,115,63,1);
+          background: #A17F4C;
+          border-color: #A17F4C;
+          color: #FFFFFF;
+      }
+      div.stDownloadButton > button:focus-visible {
+          outline: 2px solid var(--gold-soft);
+          outline-offset: 2px;
       }
 
-      /* ---------- Studio control bar (Step 3) ---------- */
-      .studio-bar {
-          display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
-          gap: .6rem 1.2rem; margin: 0 auto 1.1rem; max-width: 760px;
-          padding: .8rem 1.2rem; background: var(--porcelain);
-          border: 1px solid var(--hairline); border-radius: 999px; box-shadow: var(--shadow);
-          font-size: .78rem; color: var(--stone);
-      }
-      .studio-bar b { color: var(--aubergine); font-weight: 600; }
-      .studio-bar .sep { color: var(--gold); }
-      .step3-head { text-align: center; }
-      .step3-head .section-head { text-align: center; }
-      .step3-head .section-head .step { justify-content: center; }
-
-      /* ---------- Runway reveal: gallery frames + badges ---------- */
-      .result-banner {
-          display: flex; align-items: center; gap: 1.4rem; margin: 2.4rem 0 1.4rem;
-          font-family: 'Cormorant Garamond', serif; font-size: 2.2rem;
-          font-weight: 600; color: var(--aubergine); font-style: italic;
-      }
-      .result-banner::before, .result-banner::after {
-          content: ""; flex: 1; height: 1px;
-          background: linear-gradient(90deg, transparent, var(--gold) 60%, var(--gold-soft));
-      }
-      .result-banner::after { transform: scaleX(-1); }
-
-      div[class*="st-key-panel_result"] {
-          padding: 1.1rem !important; background: var(--porcelain) !important;
-          box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 6px var(--gold-soft), var(--shadow) !important;
-      }
-      div[class*="st-key-panel_result"] [data-testid="stImage"] img {
-          width: 100% !important; height: auto !important;
-          aspect-ratio: 4 / 5; object-fit: contain; background: #FAF8F5;
-      }
-      .gallery-badge {
-          position: absolute; top: 1.7rem; left: 1.7rem; z-index: 5;
-          font-size: .62rem; font-weight: 700; letter-spacing: .22em;
-          padding: .42rem .85rem; border-radius: 2px;
-          background: rgba(35,23,43,.92); color: #E6D2A6;
-          border: 1px solid rgba(217,196,155,.5);
-      }
-      .gallery-badge.gold { background: linear-gradient(135deg, #C9A86C, #94733F); color: #fff; border-color: #94733F; }
-      div[class*="st-key-panel_result"] [data-testid="stElementContainer"]:has(.gallery-badge) {
-          height: 0; margin-bottom: -1rem;
-      }
-
-      /* ---------- Couture Stylist Dossier (lookbook card) ---------- */
-      div[class*="st-key-stylist"] {
-          border-top: 3px solid var(--gold) !important; border-radius: 4px !important;
-          padding: 2rem 2.2rem !important;
-          background:
-            linear-gradient(180deg, rgba(176,141,87,.06), transparent 140px), var(--porcelain) !important;
-          box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 6px var(--hairline), var(--shadow-lg) !important;
-      }
-      .dossier-head {
-          display: flex; align-items: center; gap: 1.1rem; padding-bottom: 1.1rem;
-          margin-bottom: .6rem; border-bottom: 1px solid var(--hairline);
-      }
-      .monogram {
-          flex: 0 0 58px; width: 58px; height: 58px; border-radius: 50%;
-          display: grid; place-items: center; color: #E6D2A6;
-          background: linear-gradient(145deg, #3B2646, #1E1425);
-          border: 1px solid var(--gold); box-shadow: 0 0 0 4px #fff, 0 0 0 5px var(--gold-soft);
-          font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 700; letter-spacing: .04em;
-      }
-      .dossier-head .dh-title { font-family: 'Cormorant Garamond', serif; font-size: 1.7rem; font-weight: 600; color: var(--aubergine); line-height: 1.1; }
-      .dossier-head .dh-sub { font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); font-weight: 600; margin-top: .25rem; }
-      /* structured sections: Neckline & Sleeves / Trouser / Dupatta */
-      div[class*="st-key-stylist"] h3 {
-          display: flex; align-items: center; gap: .65rem;
-          font-size: 1.45rem !important; color: var(--aubergine) !important;
-          margin: 1.4rem 0 .35rem; padding-bottom: .35rem;
-          border-bottom: 1px dashed var(--gold-soft);
-      }
-      div[class*="st-key-stylist"] h3::before {          /* custom gold marker */
-          content: "◆"; color: var(--gold); font-size: .75rem; flex: 0 0 auto;
-      }
-      div[class*="st-key-stylist"] [data-testid="stMarkdownContainer"] p {
-          color: #4A3B52; font-weight: 300; line-height: 1.75; font-size: .95rem;
-      }
-      div[class*="st-key-stylist"] li::marker { color: var(--gold); content: "◆  "; font-size: .7rem; }
-      div[class*="st-key-stylist"] ul { padding-left: 1.1rem; }
-
-      /* ---------- Dark Atelier Drawer (sidebar) ---------- */
+      /* ---------- SIDEBAR ---------- */
       section[data-testid="stSidebar"] {
-          background: linear-gradient(180deg, #1E1425 0%, #170F1D 100%);
-          border-right: 1px solid rgba(176,141,87,.25);
+          background: var(--sidebar-bg);
+          border-right: 1px solid rgba(212, 185, 138, 0.12);
       }
-      section[data-testid="stSidebar"] * { color: #E9E1EE !important; }
+      section[data-testid="stSidebar"] * { color: #E8E2DA !important; }
       section[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
       section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
-          color: #A99BB3 !important; text-align: left;
+          color: #9A9086 !important;
+          text-align: left;
+          font-size: 0.75rem;
       }
-      section[data-testid="stSidebar"] hr { border-color: rgba(176,141,87,.22) !important; }
+      section[data-testid="stSidebar"] hr {
+          border-color: rgba(255, 255, 255, 0.08) !important;
+          margin: 1.2rem 0 !important;
+      }
       section[data-testid="stSidebar"] h3 {
-          font-family: 'Plus Jakarta Sans', sans-serif !important; font-size: .72rem !important;
-          font-weight: 600 !important; color: #D9C49B !important;
-          letter-spacing: .2em; text-transform: uppercase;
-      }
-      /* password / text input with gold focus ring */
-      section[data-testid="stSidebar"] [data-baseweb="input"],
-      section[data-testid="stSidebar"] [data-baseweb="base-input"] {
-          background: rgba(255,255,255,.05) !important; border-radius: 6px !important;
+          font-family: 'Inter', sans-serif !important;
+          font-size: 0.68rem !important;
+          font-weight: 600 !important;
+          letter-spacing: 0.18em;
+          text-transform: uppercase;
+          color: var(--gold-soft) !important;
+          margin-bottom: 0.6rem !important;
       }
       section[data-testid="stSidebar"] input {
-          background: transparent !important;
-          border: none !important; color: #F6F1EA !important;
+          background: rgba(255, 255, 255, 0.05) !important;
+          border-radius: 6px !important;
+          border: 1px solid rgba(212, 185, 138, 0.22) !important;
+          color: #E8E2DA !important;
+          font-family: 'Inter', sans-serif;
+          font-size: 0.82rem;
       }
-      section[data-testid="stSidebar"] [data-baseweb="input"] {
-          border: 1px solid rgba(217,196,155,.3) !important;
-          transition: border-color .2s ease, box-shadow .2s ease;
+      section[data-testid="stSidebar"] input:focus {
+          border-color: var(--gold-soft) !important;
+          box-shadow: 0 0 0 2px rgba(212, 185, 138, 0.2) !important;
+          outline: none !important;
       }
-      section[data-testid="stSidebar"] [data-baseweb="input"]:focus-within {
-          border-color: #B08D57 !important;
-          box-shadow: 0 0 0 3px rgba(176,141,87,.28) !important;
+      section[data-testid="stSidebar"] [role="radiogroup"] { gap: 0.4rem; }
+      section[data-testid="stSidebar"] [role="radiogroup"] label {
+          background: rgba(255, 255, 255, 0.03);
+          border: 1px solid rgba(212, 185, 138, 0.16);
+          border-radius: 6px;
+          padding: 0.5rem 0.7rem;
+          transition: all 0.2s ease;
       }
-      /* custom radio */
-      section[data-testid="stSidebar"] [data-testid="stRadio"] label {
-          background: rgba(255,255,255,.04); border: 1px solid rgba(217,196,155,.25);
-          border-radius: 6px; padding: .55rem .8rem; margin-bottom: .3rem; width: 100%;
-          transition: all .2s ease;
+      section[data-testid="stSidebar"] [role="radiogroup"] label:hover {
+          border-color: rgba(212, 185, 138, 0.4);
+          background: rgba(212, 185, 138, 0.06);
       }
-      section[data-testid="stSidebar"] [data-testid="stRadio"] label:hover { border-color: #B08D57; }
-      section[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
-          background: linear-gradient(135deg, rgba(176,141,87,.25), rgba(176,141,87,.08));
-          border-color: #B08D57;
+      section[data-testid="stSidebar"] .side-logo {
+          font-family: 'Playfair Display', serif;
+          font-size: 1.7rem;
+          font-weight: 600;
+          color: #FFFFFF !important;
+          margin-bottom: 0.3rem;
+          letter-spacing: -0.01em;
       }
-      section[data-testid="stSidebar"] [data-testid="stRadio"] label > div:first-child { color: #B08D57 !important; }
-      .side-logo {
-          font-family: 'Cormorant Garamond', serif; font-size: 1.9rem;
-          font-weight: 700; line-height: 1.05; color: #FFFFFF !important;
+      section[data-testid="stSidebar"] .side-logo em {
+          color: var(--gold-soft);
+          font-style: italic;
+          font-weight: 400;
       }
-      .side-logo small {
-          display: block; margin-top: .3rem; font-family: 'Plus Jakarta Sans', sans-serif;
-          font-size: .6rem; letter-spacing: .3em; color: #D9C49B !important; font-weight: 600;
-      }
-      /* numbered Atelier Guide card */
-      .guide-card {
-          margin-top: .4rem; padding: 1.1rem 1rem; border-radius: 8px;
-          background: rgba(255,255,255,.04); border: 1px solid rgba(217,196,155,.25);
-      }
-      .guide-card .gc-title {
-          font-family: 'Cormorant Garamond', serif; font-size: 1.25rem; font-weight: 600;
-          color: #FFFFFF !important; margin-bottom: .7rem;
-      }
-      .guide-card ol { list-style: none; margin: 0; padding: 0; counter-reset: g; }
-      .guide-card li {
-          counter-increment: g; display: flex; gap: .7rem; align-items: flex-start;
-          font-size: .82rem; line-height: 1.45; padding: .45rem 0; color: #D9CFE0 !important;
-      }
-      .guide-card li::before {
-          content: counter(g); flex: 0 0 22px; height: 22px; border-radius: 50%;
-          display: grid; place-items: center; font-size: .7rem; font-weight: 700;
-          color: #1E1425 !important; background: linear-gradient(145deg, #E6D2A6, #B08D57);
-      }
-      .guide-card li b { color: #F3E4C3 !important; }
 
-      /* ---------- Footer ---------- */
-      .footer-note {
-          text-align: center; color: var(--stone); font-size: .78rem; font-weight: 300;
-          padding: 2rem 0 .6rem; margin-top: 2rem; position: relative;
-          border-top: 1px solid var(--hairline);
+      /* Atelier guide */
+      .guide-title {
+          font-family: 'Inter', sans-serif;
+          font-size: 0.68rem;
+          font-weight: 600;
+          letter-spacing: 0.18em;
+          text-transform: uppercase;
+          color: var(--gold-soft) !important;
+          margin-bottom: 0.8rem;
       }
-      .footer-note::before {
-          content: "◆"; position: absolute; top: -.7rem; left: 50%; transform: translateX(-50%);
-          background: var(--alabaster); color: var(--gold); padding: 0 .6rem; font-size: .8rem;
+      .guide-list {
+          font-family: 'Inter', sans-serif;
+          font-size: 0.82rem;
+          color: #E8E2DA;
+          line-height: 1.9;
+          font-weight: 300;
+      }
+
+      /* ---------- PREVIEW FRAMES ---------- */
+      div[class*="st-key-fabric_preview"],
+      div[class*="st-key-design_preview"] {
+          margin-top: 1.2rem;
+      }
+      div[class*="st-key-fabric_preview"] [data-testid="stImage"] img,
+      div[class*="st-key-design_preview"] [data-testid="stImage"] img {
+          border-radius: 6px;
+          width: 100% !important;
+          aspect-ratio: 4 / 5;
+          object-fit: cover;
+      }
+      .preview-bar {
+          padding: 1rem 0 0;
+          margin-top: 1rem;
+          border-top: 1px solid var(--border);
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 1rem;
+      }
+      .preview-label {
+          font-size: 0.6rem;
+          font-weight: 600;
+          letter-spacing: 0.16em;
+          text-transform: uppercase;
+          color: var(--gold);
+          margin-bottom: 0.15rem;
+      }
+      .preview-name {
+          font-family: 'Playfair Display', serif;
+          font-size: 1.1rem;
+          font-weight: 500;
+          color: var(--ink);
+          line-height: 1.2;
+      }
+      .preview-tag {
+          font-size: 0.7rem;
+          font-weight: 500;
+          color: var(--muted);
+          background: var(--bg-soft);
+          padding: 0.3rem 0.65rem;
+          border-radius: 4px;
+          white-space: nowrap;
+      }
+
+      /* Tailor's promise */
+      .tailor-promise {
+          margin-top: 0.9rem;
+          padding: 0.85rem 1rem;
+          background: var(--bg-soft);
+          border-left: 2px solid var(--gold);
+          border-radius: 0 4px 4px 0;
+          font-size: 0.82rem;
+          line-height: 1.6;
+          color: var(--ink-soft);
+      }
+      .tailor-promise b { color: var(--ink); font-weight: 600; }
+
+      /* ---------- RESULT GALLERY BADGES ---------- */
+      div[class*="st-key-panel_result_before"],
+      div[class*="st-key-panel_result_after"] {
+          position: relative;
+      }
+      div[class*="st-key-panel_result_before"]::before {
+          content: "RAW TEXTILE";
+          position: absolute;
+          top: 1.7rem;
+          left: 1.7rem;
+          z-index: 10;
+          background: rgba(28, 25, 23, 0.85);
+          color: #FFFFFF;
+          font-family: 'Inter', sans-serif;
+          font-size: 0.55rem;
+          font-weight: 600;
+          letter-spacing: 0.16em;
+          padding: 0.35rem 0.7rem;
+          border-radius: 4px;
+      }
+      div[class*="st-key-panel_result_after"]::before {
+          content: "BESPOKE STITCHED";
+          position: absolute;
+          top: 1.7rem;
+          left: 1.7rem;
+          z-index: 10;
+          background: var(--gold);
+          color: #FFFFFF;
+          font-family: 'Inter', sans-serif;
+          font-size: 0.55rem;
+          font-weight: 600;
+          letter-spacing: 0.16em;
+          padding: 0.35rem 0.7rem;
+          border-radius: 4px;
+      }
+
+      /* Result banner */
+      .result-banner {
+          display: flex;
+          align-items: center;
+          gap: 1.4rem;
+          margin: 2.2rem 0 1.4rem;
+          font-family: 'Playfair Display', serif;
+          font-size: 1.9rem;
+          font-weight: 500;
+          color: var(--ink);
+          letter-spacing: -0.01em;
+      }
+      .result-banner::before,
+      .result-banner::after {
+          content: "";
+          flex: 1;
+          height: 1px;
+          background: var(--border);
+      }
+
+      /* ---------- FOOTER ---------- */
+      .footer-note {
+          text-align: center;
+          color: var(--muted);
+          font-size: 0.75rem;
+          padding: 2rem 0 0.8rem;
+          margin-top: 2.5rem;
+          border-top: 1px solid var(--border);
+          line-height: 1.7;
+          font-weight: 300;
+      }
+
+      @media (max-width: 820px) {
+          .hero { padding: 1.6rem 0 2rem; }
+          .hero h1 { font-size: 2.4rem; }
       }
     </style>
     """,
@@ -635,40 +681,27 @@ st.markdown(
 )
 
 # ---------------------------------------------------------------------------
-# Editorial runway header + stepper timeline
+# HERO — clean editorial
 # ---------------------------------------------------------------------------
 st.markdown(
     """
     <div class="hero">
-      <span class="badge">BESPOKE VIRTUAL ATELIER</span>
-      <h1>See your fabric <em>stitched</em> before you buy.</h1>
-      <p class="lead">Choose an unstitched fabric and a dress design. Our AI tailor
-      drapes it into a finished outfit, keeping your colours, prints and borders
-      true, in under a minute.</p>
-      <div class="pillars">
-        <div class="pillar"><div class="ico">◆</div><b>Realistic stitched preview</b><span>Fabric draped over bodice, sleeves and skirt</span></div>
-        <div class="pillar"><div class="ico">◆</div><b>True colours and prints</b><span>Motifs and borders stay faithful</span></div>
-        <div class="pillar"><div class="ico">◆</div><b>Stylist advice</b><span>Neckline, trouser and dupatta suggestions</span></div>
-      </div>
-    </div>
-    <div class="steps">
-      <div class="step-pill"><div class="num">1</div><b>Choose fabric</b><span>5 curated fabrics</span></div>
-      <div class="step-pill"><div class="num">2</div><b>Pick a design</b><span>Angrakha, Kurti or Maxi</span></div>
-      <div class="step-pill"><div class="num">3</div><b>AI stitches it</b><span>One tap</span></div>
-      <div class="step-pill"><div class="num">4</div><b>Preview and style</b><span>Download and tips</span></div>
+      <div class="hero-rule"></div>
+      <div class="hero-eyebrow">The Atelier</div>
+      <h1>See your fabric, <em>faithfully</em> stitched.</h1>
+      <p class="hero-lead">Choose an unstitched fabric and a silhouette. Our AI
+      tailor drapes it into a finished outfit — colours, prints, and borders
+      preserved.</p>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
 # ---------------------------------------------------------------------------
-# Sidebar: API key + engine switch (Dark Atelier Drawer)
+# Sidebar: API key + engine switch (logic unchanged)
 # ---------------------------------------------------------------------------
 with st.sidebar:
-    st.markdown(
-        '<div class="side-logo">AI Stitchifier<small>BESPOKE ATELIER</small></div>',
-        unsafe_allow_html=True,
-    )
+    st.markdown('<div class="side-logo">AI Stitchifier<em>.</em></div>', unsafe_allow_html=True)
     st.caption("Your virtual boutique tailor")
     st.divider()
     st.subheader("Studio settings")
@@ -694,14 +727,12 @@ with st.sidebar:
     st.divider()
     st.markdown(
         """
-        <div class="guide-card">
-          <div class="gc-title">Atelier Guide</div>
-          <ol>
-            <li><span>Choose or upload a <b>fabric</b></span></li>
-            <li><span>Pick a <b>dress design</b></span></li>
-            <li><span>Tap <b>Stitch my dress</b></span></li>
-            <li><span>Download and get <b>styling tips</b></span></li>
-          </ol>
+        <div class="guide-title">Atelier Guide</div>
+        <div class="guide-list">
+          1. Choose or upload a fabric<br>
+          2. Pick a dress design<br>
+          3. Tap <b>Stitch my dress</b><br>
+          4. Download &amp; get styling tips
         </div>
         """,
         unsafe_allow_html=True,
@@ -718,14 +749,6 @@ if "selected_fabric" not in st.session_state:
 if "selected_design" not in st.session_state:
     st.session_state["selected_design"] = next(iter(DRESS_TEMPLATES))
 
-# Visual only: highlight the active swatch + silhouette
-st.markdown(
-    _selection_css(
-        st.session_state["selected_fabric"], st.session_state["selected_design"]
-    ),
-    unsafe_allow_html=True,
-)
-
 left, right = st.columns([1.25, 1], gap="large")
 
 with left:
@@ -739,6 +762,8 @@ with left:
                 st.image(thumb, use_container_width=True)
                 is_selected = st.session_state["selected_fabric"] == name
                 label = f"✓ {name}" if is_selected else name
+                if is_selected:
+                    st.markdown('<span class="sel-marker"></span>', unsafe_allow_html=True)
                 if st.button(label, key=f"fabric_{name}", use_container_width=True):
                     st.session_state["selected_fabric"] = name
                     st.rerun()
@@ -746,15 +771,19 @@ with left:
 
         chosen = st.session_state["selected_fabric"]
         fabric_image = load_image(FABRIC_DIR / SAMPLE_FABRICS[chosen][0])
-        fabric_label = f"{chosen} — {tidy_tagline(SAMPLE_FABRICS[chosen][1])}"
-        weave, season = (tidy_tagline(SAMPLE_FABRICS[chosen][1]).split(", ") + [""])[:2]
-        with st.container(key="frame_fabric"):
+
+        with st.container(key="fabric_preview"):
             st.image(fabric_image, use_container_width=True)
             st.markdown(
-                f'<div class="caption-bar"><div>'
-                f'<div class="cb-title">{chosen}</div>'
-                f'<div class="cb-sub">Weave: {weave} &nbsp;·&nbsp; Season: {season}</div>'
-                f'</div><span class="cb-tag">Selected fabric</span></div>',
+                f"""
+                <div class="preview-bar">
+                  <div>
+                    <div class="preview-label">Selected Fabric</div>
+                    <div class="preview-name">{chosen}</div>
+                  </div>
+                  <span class="preview-tag">{tidy_tagline(SAMPLE_FABRICS[chosen][1])}</span>
+                </div>
+                """,
                 unsafe_allow_html=True,
             )
 
@@ -770,48 +799,44 @@ with right:
                 st.image(thumb, use_container_width=True)
                 is_selected = st.session_state["selected_design"] == name
                 label = f"✓ {name}" if is_selected else name
+                if is_selected:
+                    st.markdown('<span class="sel-marker"></span>', unsafe_allow_html=True)
                 if st.button(label, key=f"design_{name}", use_container_width=True):
                     st.session_state["selected_design"] = name
                     st.rerun()
 
         design_name = st.session_state["selected_design"]
         template_image = load_image(TEMPLATE_DIR / DRESS_TEMPLATES[design_name])
-        with st.container(key="frame_design"):
+
+        with st.container(key="design_preview"):
             st.image(template_image, use_container_width=True)
             st.markdown(
-                f'<div class="caption-bar"><div>'
-                f'<div class="cb-title">{design_name}</div>'
-                f'<div class="cb-sub">AI will stitch your fabric into this design</div>'
-                f'</div><span class="cb-tag">Silhouette</span></div>',
+                f"""
+                <div class="preview-bar">
+                  <div>
+                    <div class="preview-label">Selected Silhouette</div>
+                    <div class="preview-name">{design_name}</div>
+                  </div>
+                  <span class="preview-tag">Bespoke Cut</span>
+                </div>
+                """,
                 unsafe_allow_html=True,
             )
+
         st.markdown(
-            '<div class="promise"><b>Tailor\'s promise:</b> your fabric\'s colours, '
-            "motifs and border are preserved and draped naturally over the bodice, "
-            "sleeves and skirt of your chosen design.</div>",
+            '<div class="tailor-promise"><b>Tailor\'s promise:</b> your fabric\'s '
+            'colours, motifs and border are preserved and draped naturally over '
+            'the bodice, sleeves and skirt of your chosen design.</div>',
             unsafe_allow_html=True,
         )
 
 # ---------------------------------------------------------------------------
-# Step 3: AI transformation (studio control bar + centered CTA)
+# Step 3: AI transformation
 # ---------------------------------------------------------------------------
 spacer(1.6)
-st.markdown('<div class="step3-head">', unsafe_allow_html=True)
-section_head("Step 3", "Stitch your dress")
-st.markdown("</div>", unsafe_allow_html=True)
+section_head("Step 3", "Stitch your dress", center=True)
 
-st.markdown(
-    f'<div class="studio-bar"><span>Fabric <b>{chosen}</b></span>'
-    f'<span class="sep">◆</span><span>Silhouette <b>{design_name}</b></span>'
-    f'<span class="sep">◆</span><span>Ready to stitch</span></div>',
-    unsafe_allow_html=True,
-)
-
-_cta_l, cta_col, _cta_r = st.columns([1, 1.6, 1])
-with cta_col:
-    stitch_clicked = st.button("Stitch my dress with AI", type="primary")
-
-if stitch_clicked:
+if st.button("Stitch my dress with AI", type="primary"):
     if not api_key.strip():
         st.error(
             "Please enter your Gemini API key in the sidebar first, "
@@ -840,7 +865,7 @@ if stitch_clicked:
             st.balloons()
 
 # ---------------------------------------------------------------------------
-# Step 4: runway reveal (before / after) + download + stylist dossier
+# Step 4: before / after + download + AI stylist
 # ---------------------------------------------------------------------------
 if "result_image" in st.session_state:
     st.markdown('<div class="result-banner">Your stitched dress is ready</div>',
@@ -849,24 +874,12 @@ if "result_image" in st.session_state:
     before, after = st.columns(2, gap="large")
     with before:
         with st.container(border=True, key="panel_result_before"):
-            st.markdown('<div class="gallery-badge">RAW TEXTILE</div>',
-                        unsafe_allow_html=True)
-            st.image(
-                st.session_state["result_fabric"],
-                caption="Before: unstitched fabric",
-                use_container_width=True,
-            )
+            st.image(st.session_state["result_fabric"], use_container_width=True)
     with after:
         with st.container(border=True, key="panel_result_after"):
-            st.markdown('<div class="gallery-badge gold">BESPOKE STITCHED</div>',
-                        unsafe_allow_html=True)
-            st.image(
-                st.session_state["result_image"],
-                caption="After: your stitched dress",
-                use_container_width=True,
-            )
+            st.image(st.session_state["result_image"], use_container_width=True)
 
-    spacer(.6)
+    spacer(0.8)
     st.download_button(
         "Download my stitched dress",
         data=image_to_bytes(st.session_state["result_image"]),
@@ -875,7 +888,7 @@ if "result_image" in st.session_state:
         use_container_width=True,
     )
 
-    spacer(1.4)
+    spacer(1.6)
     section_head("Step 4", "AI fashion stylist",
                  "Tailoring details chosen to suit this fabric.")
     if "stylist_advice" not in st.session_state:
@@ -895,13 +908,6 @@ if "result_image" in st.session_state:
                 st.rerun()
     else:
         with st.container(border=True, key="stylist_box"):
-            st.markdown(
-                f'<div class="dossier-head"><div class="monogram">AS</div><div>'
-                f'<div class="dh-title">The Tailor\'s Lookbook</div>'
-                f'<div class="dh-sub">Personal styling for {chosen}</div>'
-                f'</div></div>',
-                unsafe_allow_html=True,
-            )
             st.markdown(st.session_state["stylist_advice"])
 
 st.markdown(
