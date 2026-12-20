@@ -237,14 +237,18 @@ st.markdown(
 # ---------------------------------------------------------------------------
 # Sidebar: API key + engine switch
 # ---------------------------------------------------------------------------
-def _saved_api_key():
-    """API key from Streamlit secrets or .env, if configured."""
+def _saved_secret(name):
+    """Secret from Streamlit secrets or .env, if configured."""
     try:
-        if "GEMINI_API_KEY" in st.secrets:
-            return st.secrets["GEMINI_API_KEY"]
+        if name in st.secrets:
+            return st.secrets[name]
     except Exception:
         pass
-    return os.getenv("GEMINI_API_KEY", "")
+    return os.getenv(name, "")
+
+
+def _saved_api_key():
+    return _saved_secret("GEMINI_API_KEY")
 
 
 with st.sidebar:
@@ -355,7 +359,8 @@ if st.button("✨  Stitch My Dress with AI  ✨", type="primary"):
                 )
             else:
                 result, error = transform_with_huggingface(
-                    fabric_image, template_image
+                    fabric_image, template_image,
+                    hf_token=_saved_secret("HF_TOKEN"),
                 )
         if error:
             st.error(error)
