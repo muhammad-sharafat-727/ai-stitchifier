@@ -522,6 +522,7 @@ elif step == 3:
         st.rerun()
     price, _ = FABRIC_DETAILS[chosen]
     fabric_image = load_image(FABRIC_DIR / SAMPLE_FABRICS[chosen][0])
+    template_image = load_image(TEMPLATE_DIR / DRESS_TEMPLATES[design_name])
 
     st.markdown(
         f'<div class="summary-bar">🧵 {chosen} ({price}) &nbsp;→&nbsp; 👗 {design_name}</div>',
@@ -539,3 +540,89 @@ elif step == 3:
                 "Please enter your Gemini API key in the sidebar first, "
                 "then tap Stitch My Dress with AI."
             )
+        else:
+            with st.spinner("🧵 Our AI tailor is cutting, draping and stitching your dress…"):
+                if use_demo:
+                    result, error = load_demo_preview(chosen, design_name)
+                elif use_gemini:
+                    result, error = transform_with_gemini(
+                        api_key, fabric_image, template_image
+                    )
+                else:
+                    result, error = transform_with_huggingface(
+                        fabric_image, template_image,
+                        hf_token=_saved_secret("HF_TOKEN"),
+                    )
+            if error:
+                st.error(error)
+                st.session_state.pop("result_image", None)
+                st.session_state.pop("result_key", None)
+            else:
+                st.session_state["result_image"] = result
+                st.session_state["result_fabric"] = fabric_image
+                st.session_state["result_key"] = (chosen, design_name)
+                st.session_state.pop("stylist_advice", None)
+                st.balloons()
+
+    # -----------------------------------------------------------------------
+    # Result: before / after + download + AI stylist
+    # (shown only if the result belongs to the current fabric + design)
+    # -----------------------------------------------------------------------
+    if st.session_state.get("result_key") == (chosen, design_name) \
+            and "result_image" in st.session_state:
+        st.markdown('<div class="result-banner">✦ Your Stitched Masterpiece is Ready ✦</div>',
+                    unsafe_allow_html=True)
+        before, after = st.columns(2, gap="large")
+        with before:
+            st.image(
+                st.session_state["result_fabric"],
+                caption="BEFORE · Unstitched fabric",
+                use_container_width=True,
+            )
+        with after:
+            st.image(
+                st.session_state["result_image"],
+                caption="AFTER · Your stitched dress",
+                use_container_width=True,
+            )
+
+        st.download_button(
+            "⬇️  Download My Stitched Dress",
+            data=image_to_bytes(st.session_state["result_image"]),
+            file_name="ai-stitchifier-dress.png",
+            mime="image/png",
+            use_container_width=True,
+        )
+
+        st.subheader("👗 AI Fashion Stylist")
+        if "stylist_advice" not in st.session_state:
+            if st.button("💡 Get Tailoring Recommendations", use_container_width=True):
+                with st.spinner("Your stylist is studying the fabric…"):
+                    if use_demo:
+                        advice = DEMO_STYLIST_ADVICE[chosen]
+                        error = None
+                    else:
+                        advice, error = get_stylist_advice(
+                            api_key, st.session_state["result_fabric"]
+                        )
+                if error:
+                    st.error(error)
+                else:
+                    st.session_state["stylist_advice"] = advice
+                    st.rerun()
+        else:
+            st.markdown('<div class="stylist-box">', unsafe_allow_html=True)
+            st.markdown(st.session_state["stylist_advice"])
+            st.markdown("</div>", unsafe_allow_html=True)
+
+    st.write("")
+    if st.button("← Back to Designs"):
+        st.session_state["step"] = 2
+        st.rerun()
+
+st.markdown(
+    '<div class="footer-note">🧵 AI Stitchifier · Crafted with AI for women who '
+    'love beautiful fabric · Preview is an artistic visualization — final '
+    'results may vary slightly with fabric and tailor.</div>',
+    unsafe_allow_html=True,
+)
