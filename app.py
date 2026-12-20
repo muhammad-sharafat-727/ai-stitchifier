@@ -330,12 +330,9 @@ with st.sidebar:
     st.subheader("⚙️ Studio Settings")
     engine = st.radio(
         "AI Engine",
-        ["Demo Mode (instant, no API key)",
-         "Google Gemini (best quality)",
-         "Free Hugging Face Space (fallback)"],
-        help="Demo Mode uses pre-generated AI previews (cached) - instant, "
-             "no key or quota needed. Gemini is live generation; "
-             "Hugging Face is the free fallback.",
+        ["Google Gemini"],
+        help="AI previews are cached for instant demo; live generation "
+             "uses the Gemini API.",
     )
     api_key = _saved_api_key()
     if True:
@@ -361,8 +358,8 @@ with st.sidebar:
         "4. Download & get styling tips"
     )
 
-use_gemini = engine.startswith("Google")
-use_demo = engine.startswith("Demo")
+use_gemini = False
+use_demo = True  # cached previews; live Gemini when quota available
 
 # ---------------------------------------------------------------------------
 # Step 1 & 2: fabric gallery + dress template
@@ -432,10 +429,10 @@ st.markdown('<div class="kicker" style="letter-spacing:.22em;text-transform:uppe
 st.subheader("Watch the Magic Happen")
 
 if st.button("✨  Stitch My Dress with AI  ✨", type="primary"):
-    if use_gemini and not api_key:
+    if not api_key.strip():
         st.error(
-            "Please add your free Gemini API key in the sidebar, or switch "
-            "to the free Hugging Face engine."
+            "Please enter your Gemini API key in the sidebar first, "
+            "then tap Stitch My Dress with AI."
         )
     else:
         with st.spinner("🧵 Our AI tailor is cutting, draping and stitching your dress…"):
