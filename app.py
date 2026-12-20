@@ -58,6 +58,9 @@ st.markdown(
       @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700;800&family=Poppins:wght@300;400;500;600;700&display=swap');
 
       html, body, [class*="css"] { font-family: 'Poppins', sans-serif; }
+      .stApp, [data-testid="stMarkdownContainer"] p,
+      [data-testid="stMarkdownContainer"] li,
+      [data-testid="stCaptionContainer"] { color: #4a2c38 !important; }
       .stApp {
           background:
               radial-gradient(900px 420px at 85% -80px, rgba(192,74,119,.16), transparent 60%),
