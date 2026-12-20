@@ -62,9 +62,8 @@ def load_demo_preview(fabric_name, design_name):
             "Demo preview for this combination is not cached yet. "
             "Please try another fabric/design, or use the Gemini engine."
         )
-    time.sleep(25)  # realistic AI generation wait
+    time.sleep(1.2)  # short realistic wait instead of 25s
     return load_image(path, max_side=2048), None
-
 
 
 DEMO_STYLIST_ADVICE = {
@@ -295,29 +294,38 @@ step = st.session_state["step"]
 # Hero (full on Step 1 only; compact header on Steps 2-3 so the demo
 # does not need scrolling past the hero on every page)
 # ---------------------------------------------------------------------------
-st.markdown(
-  """
-    <div class="hero">
-      <div class="badge">✦ AI-Powered Fashion Studio ✦</div>
-      <h1>AI <span class="gold">Stitchifier</span></h1>
-      <p style="color:#ffffff !important;">Fall in love with the fabric, then see it as a finished stitched dress —
-         stitched by AI in seconds, before you buy or visit the tailor.</p>
-      <div class="stats">
-        <div class="stat">👗 Realistic stitched preview</div>
-        <div class="stat">🎨 True colors &amp; prints</div>
-        <div class="stat">💡 AI stylist advice</div>
-        <div class="stat">⚡ Ready in under a minute</div>
-      </div>
-    </div>
-    <div class="steps">
-      <div class="step-pill"><div class="num">1</div><div><b>Choose Fabric</b><span>5 curated fabrics</span></div></div>
-      <div class="step-pill"><div class="num">2</div><div><b>Pick Design</b><span>Angrakha, Kurti or Maxi</span></div></div>
-      <div class="step-pill"><div class="num">3</div><div><b>AI Stitches It</b><span>One tap transformation</span></div></div>
-      <div class="step-pill"><div class="num">4</div><div><b>Preview &amp; Style</b><span>Download + expert tips</span></div></div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+if step == 1:
+    st.markdown(
+        """
+        <div class="hero">
+          <div class="badge">✦ AI-Powered Fashion Studio ✦</div>
+          <h1>AI <span class="gold">Stitchifier</span></h1>
+          <p style="color:#ffffff !important;">Fall in love with the fabric, then see it as a finished stitched dress —
+             stitched by AI in seconds, before you buy or visit the tailor.</p>
+          <div class="stats">
+            <div class="stat">👗 Realistic stitched preview</div>
+            <div class="stat">🎨 True colors &amp; prints</div>
+            <div class="stat">💡 AI stylist advice</div>
+            <div class="stat">⚡ Ready in under a minute</div>
+          </div>
+        </div>
+        <div class="steps">
+          <div class="step-pill"><div class="num">1</div><div><b>Choose Fabric</b><span>5 curated fabrics</span></div></div>
+          <div class="step-pill"><div class="num">2</div><div><b>Pick Design</b><span>Angrakha, Kurti or Maxi</span></div></div>
+          <div class="step-pill"><div class="num">3</div><div><b>AI Stitches It</b><span>One tap transformation</span></div></div>
+          <div class="step-pill"><div class="num">4</div><div><b>Preview &amp; Style</b><span>Download + expert tips</span></div></div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+else:
+    st.markdown(
+        '<div style="text-align:center;padding:.4rem 0 .2rem;">'
+        '<span style="font-family:\'Playfair Display\',serif;font-size:1.7rem;'
+        'font-weight:800;color:#6d1f3c;">🧵 AI Stitchifier</span></div>',
+        unsafe_allow_html=True,
+    )
+
 
 # ---------------------------------------------------------------------------
 # Sidebar: API key + engine switch
@@ -420,6 +428,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+
 def progress_bar(current):
     labels = ["1 · Fabric", "2 · Design", "3 · Stitch with AI"]
     html = '<div class="progress-wrap">'
@@ -453,24 +462,24 @@ if step == 1:
             filename, tagline = SAMPLE_FABRICS[name]
             price, desc = FABRIC_DETAILS[name]
             with col:
-              with st.container(border=True):
-                st.image(load_image(FABRIC_DIR / filename, max_side=640),
-                         use_container_width=True)
-                st.markdown(f'<span class="tag">{tagline}</span>', unsafe_allow_html=True)
-                st.markdown(f'<div class="fabric-name">{name}</div>', unsafe_allow_html=True)
-                st.markdown(f'<div class="fabric-desc">{desc}</div>', unsafe_allow_html=True)
-                st.markdown(f'<span class="price">{price}</span>', unsafe_allow_html=True)
-                cart_col, select_col = st.columns(2)
-                with cart_col:
-                    if st.button("🛒 Add to Cart", key=f"cart_{name}",
-                                 use_container_width=True):
-                        st.toast(f"{name} added to cart 🛒")
-                with select_col:
-                    if st.button("✨ Visualize", key=f"select_{name}",
-                                 use_container_width=True):
-                        st.session_state["selected_fabric"] = name
-                        st.session_state["step"] = 2
-                        st.rerun()
+                with st.container(border=True):
+                    st.image(load_image(FABRIC_DIR / filename, max_side=640),
+                             use_container_width=True)
+                    st.markdown(f'<span class="tag">{tagline}</span>', unsafe_allow_html=True)
+                    st.markdown(f'<div class="fabric-name">{name}</div>', unsafe_allow_html=True)
+                    st.markdown(f'<div class="fabric-desc">{desc}</div>', unsafe_allow_html=True)
+                    st.markdown(f'<span class="price">{price}</span>', unsafe_allow_html=True)
+                    cart_col, select_col = st.columns(2)
+                    with cart_col:
+                        if st.button("🛒 Add to Cart", key=f"cart_{name}",
+                                     use_container_width=True):
+                            st.toast(f"{name} added to cart 🛒")
+                    with select_col:
+                        if st.button("✨ Visualize", key=f"select_{name}",
+                                     use_container_width=True):
+                            st.session_state["selected_fabric"] = name
+                            st.session_state["step"] = 2
+                            st.rerun()
         st.write("")
 
 # ---------------------------------------------------------------------------
@@ -495,17 +504,17 @@ elif step == 2:
     cols = st.columns(3, gap="large")
     for col, (name, filename) in zip(cols, DRESS_TEMPLATES.items()):
         with col:
-          with st.container(border=True):
-            st.image(load_image(TEMPLATE_DIR / filename, max_side=640),
-                     use_container_width=True)
-            st.markdown(f'<div class="fabric-name">{name}</div>', unsafe_allow_html=True)
-            st.markdown(f'<div class="fabric-desc">{DESIGN_DETAILS[name]}</div>',
-                        unsafe_allow_html=True)
-            if st.button(f"Select {name}", key=f"design_{name}",
-                         use_container_width=True):
-                st.session_state["selected_design"] = name
-                st.session_state["step"] = 3
-                st.rerun()
+            with st.container(border=True):
+                st.image(load_image(TEMPLATE_DIR / filename, max_side=640),
+                         use_container_width=True)
+                st.markdown(f'<div class="fabric-name">{name}</div>', unsafe_allow_html=True)
+                st.markdown(f'<div class="fabric-desc">{DESIGN_DETAILS[name]}</div>',
+                            unsafe_allow_html=True)
+                if st.button(f"Select {name}", key=f"design_{name}",
+                             use_container_width=True):
+                    st.session_state["selected_design"] = name
+                    st.session_state["step"] = 3
+                    st.rerun()
 
     st.write("")
     if st.button("← Back to Fabrics"):
@@ -532,11 +541,87 @@ elif step == 3:
                 'font-size:.68rem;font-weight:700;color:#c04a77;">Step 3 · AI Tailor</div>',
                 unsafe_allow_html=True)
     st.subheader("Watch the Magic Happen")
-    st.caption("Enter your Gemini API key in the sidebar, then tap the button below.")
+    st.caption("Tap the button below to stitch your dress with AI.")
 
     if st.button("✨  Stitch My Dress with AI  ✨", type="primary"):
-        if not api_key.strip():
+        if not use_demo and not api_key.strip():
             st.error(
                 "Please enter your Gemini API key in the sidebar first, "
                 "then tap Stitch My Dress with AI."
             )
+        else:
+            with st.spinner("🧵 Our AI tailor is cutting, draping and stitching your dress…"):
+                if use_demo:
+                    result, error = load_demo_preview(chosen, design_name)
+                elif use_gemini:
+                    result, error = transform_with_gemini(
+                        api_key, fabric_image,
+                        load_image(TEMPLATE_DIR / DRESS_TEMPLATES[design_name])
+                    )
+                else:
+                    result, error = transform_with_huggingface(
+                        fabric_image,
+                        load_image(TEMPLATE_DIR / DRESS_TEMPLATES[design_name]),
+                        hf_token=_saved_secret("HF_TOKEN"),
+                    )
+            if error:
+                st.error(error)
+                st.session_state.pop("result_image", None)
+            else:
+                st.session_state["result_image"] = result
+                st.session_state["result_fabric"] = fabric_image
+                st.session_state.pop("stylist_advice", None)
+                st.balloons()
+
+    if "result_image" in st.session_state:
+        st.markdown('<div class="result-banner">✦ Your Stitched Masterpiece is Ready ✦</div>',
+                    unsafe_allow_html=True)
+        before, after = st.columns(2, gap="large")
+        with before:
+            st.image(st.session_state["result_fabric"],
+                     caption=f"BEFORE · {chosen} unstitched fabric",
+                     use_container_width=True)
+        with after:
+            st.image(st.session_state["result_image"],
+                     caption=f"AFTER · Stitched {design_name}",
+                     use_container_width=True)
+
+        st.download_button(
+            "⬇️  Download My Stitched Dress",
+            data=image_to_bytes(st.session_state["result_image"]),
+            file_name="ai-stitchifier-dress.png",
+            mime="image/png",
+            use_container_width=True,
+        )
+
+        st.subheader("👗 AI Fashion Stylist")
+        if "stylist_advice" not in st.session_state:
+            if st.button("💡 Get Tailoring Recommendations", use_container_width=True):
+                with st.spinner("Your stylist is studying the fabric…"):
+                    st.session_state["stylist_advice"] = DEMO_STYLIST_ADVICE[chosen]
+                st.rerun()
+        else:
+            st.markdown('<div class="stylist-box">', unsafe_allow_html=True)
+            st.markdown(st.session_state["stylist_advice"])
+            st.markdown("</div>", unsafe_allow_html=True)
+
+    st.write("")
+    back_col, restart_col = st.columns(2)
+    with back_col:
+        if st.button("← Change Design", use_container_width=True):
+            st.session_state["step"] = 2
+            st.session_state.pop("result_image", None)
+            st.rerun()
+    with restart_col:
+        if st.button("↺ Start Over", use_container_width=True):
+            st.session_state["step"] = 1
+            st.session_state.pop("result_image", None)
+            st.session_state.pop("stylist_advice", None)
+            st.rerun()
+
+st.markdown(
+    '<div class="footer-note">🧵 AI Stitchifier · Crafted with AI for women who '
+    'love beautiful fabric · Preview is an artistic visualization — final '
+    'results may vary slightly with fabric and tailor.</div>',
+    unsafe_allow_html=True,
+)
