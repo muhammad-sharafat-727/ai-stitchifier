@@ -23,12 +23,29 @@ GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image"   # multimodal image editing
 GEMINI_TEXT_MODEL = "gemini-3.5-flash-lite"     # stylist recommendations
 HF_SPACE = "black-forest-labs/FLUX.1-Kontext-Dev"  # free image-editing Space
 
+
+def _clean_gemini_key(api_key):
+    """Trim pasted whitespace/quotes; return (key, error_or_None).
+
+    Catches the common mix-up of pasting a Hugging Face token (hf_...)
+    where the Gemini API key belongs.
+    """
+    key = (api_key or "").strip().strip('"').strip("'").strip()
+    if key.lower().startswith("hf_"):
+        return "", (
+            "This looks like a Hugging Face token (hf_...), not a Gemini "
+            "API key. Put the Gemini key from aistudio.google.com in the "
+            "sidebar / GEMINI_API_KEY secret, and the hf_ token only in "
+            "the HF_TOKEN secret."
+        )
+    return key, None
+
 TRANSFORM_PROMPT = (
     "You are given two images. Image 1 is an unstitched dress fabric swatch. "
-    "Image 2 is a plain white Angrakha frock (traditional Pakistani crossover "
-    "wrap-style dress) on a mannequin in a studio.\n\n"
-    "Task: realistically stitch the fabric from Image 1 into the Angrakha "
-    "frock in Image 2. Extract the exact color palette, motifs, prints and "
+    "Image 2 is a plain white dress design template on a mannequin in a "
+    "studio.\n\n"
+    "Task: realistically stitch the fabric from Image 1 into the dress "
+    "design in Image 2. Extract the exact color palette, motifs, prints and "
     "border patterns from the fabric and map/drape them naturally onto the "
     "dress, following the crossover bodice, sleeves and flared skirt. Place "
     "border patterns along the hemline, neckline and sleeve edges where a "
@@ -41,7 +58,7 @@ TRANSFORM_PROMPT = (
 
 STYLIST_PROMPT = (
     "You are an expert Pakistani fashion stylist. Look at this unstitched "
-    "dress fabric, which will be stitched into an Angrakha frock. Give short, "
+    "dress fabric, which will be stitched into an elegant dress. Give short, "
     "practical tailoring advice in exactly these three sections with markdown "
     "headings:\n"
     "### Neckline & Sleeves\n"
@@ -88,6 +105,9 @@ def _save_temp(image):
 # ---------------------------------------------------------------------------
 def transform_with_gemini(api_key, fabric_image, template_image):
     """Map the fabric onto the dress template using Gemini image editing."""
+    api_key, key_error = _clean_gemini_key(api_key)
+    if key_error:
+        return None, key_error
     if not api_key:
         return None, "Gemini API key is missing. Add it in the sidebar."
     try:
@@ -138,7 +158,7 @@ def transform_with_huggingface(fabric_image, template_image, hf_token=""):
 
         palette = _dominant_colors(fabric_image)
         prompt = (
-            "Change the plain white Angrakha frock into a stitched dress made "
+            "Change the plain white dress into a stitched dress made "
             f"from fabric in these colors: {palette}, with an elegant printed "
             "floral pattern and a decorative border along the hemline, "
             "neckline and sleeves. Keep the same dress shape, mannequin, "
@@ -220,6 +240,9 @@ def _color_name(r, g, b):
 # ---------------------------------------------------------------------------
 def get_stylist_advice(api_key, fabric_image):
     """Return markdown tailoring recommendations for the selected fabric."""
+    api_key, key_error = _clean_gemini_key(api_key)
+    if key_error:
+        return None, key_error
     if not api_key:
         return None, "Add a Gemini API key in the sidebar to get stylist advice."
     try:
@@ -235,4 +258,12 @@ def get_stylist_advice(api_key, fabric_image):
             return None, "The stylist returned no advice. Please try again."
         return text, None
     except Exception as exc:  # noqa: BLE001
+        message = str(exc)
+        if "API_KEY_INVALID" in message or "api key not valid" in message.lower():
+            return None, (
+                "The Gemini API key is not valid. Check that the sidebar / "
+                "GEMINI_API_KEY secret holds the key from "
+                "aistudio.google.com (not the hf_ Hugging Face token), "
+                "with no extra spaces or quotes."
+            )
         return None, f"Stylist error: {exc}"
